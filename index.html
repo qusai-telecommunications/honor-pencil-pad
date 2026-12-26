@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)" />
+  <title>Honor Choice Pencil Pad — Pressure-Gated Canvas</title>
+  <meta name="description" content="Pressure-threshold drawing and note pad designed to eliminate hover ghost strokes and visual glitches on the Honor Choice Pencil." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #334155;
+      --link: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #14161a;
+        --card: #1c1f26;
+        --border: #2c313c;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #262a34;
+        --secondary-foreground: #cbd5e1;
+        --link: #60a5fa;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --error: #ef4444;
+      }
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    #draw-canvas {
+      touch-action: none;
+      cursor: crosshair;
+      display: block;
+    }
+
+    input[type="range"] {
+      accent-color: var(--primary);
+    }
+
+    .drawer-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .drawer-scroll::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 9999px;
+    }
+
+    .hint-card {
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+    }
+
+    .deadzone-tint {
+      background: color-mix(in srgb, var(--warning) 16%, transparent);
+      border-right: 1.5px dashed var(--warning);
+    }
+
+    .release-line {
+      background: color-mix(in srgb, var(--muted-foreground) 65%, transparent);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-[100dvh] w-full overflow-hidden">
+
+  <!-- Top Studio Toolbar -->
+  <header class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] px-3 py-2 flex items-center justify-between gap-2 z-20">
+    <!-- Left: Brand + Primary Tools -->
+    <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+      <h1 class="hidden md:flex items-center gap-2 text-sm font-semibold tracking-tight pr-2 border-r border-[var(--border)] whitespace-nowrap">
+        <svg class="w-4 h-4 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+          <path d="m15 5 4 4"/>
+        </svg>
+        <span>Pencil Pad</span>
+      </h1>
+
+      <!-- Tool Selector -->
+      <div class="flex items-center bg-[var(--background)] border border-[var(--border)] rounded-lg p-0.5 gap-0.5" role="group" aria-label="Drawing tools">
+        <button id="tool-pen" data-tool="pen" type="button" title="Pressure Pen (P)"
+          class="tool-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/>
+          </svg>
+          <span class="hidden sm:inline">Pen</span>
+        </button>
+        <button id="tool-highlighter" data-tool="highlighter" type="button" title="Highlighter (H)"
+          class="tool-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>
+          </svg>
+          <span class="hidden sm:inline">Highlight</span>
+        </button>
+        <button id="tool-eraser" data-tool="eraser" type="button" title="Eraser (E)"
+          class="tool-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>
+          </svg>
+          <span class="hidden sm:inline">Eraser</span>
+        </button>
+      </div>
+
+      <!-- Color Swatches (desktop) -->
+      <div class="hidden sm:flex items-center gap-1.5 pl-1" role="group" aria-label="Ink colors" id="color-swatches">
+        <button type="button" data-color="auto" title="Auto Ink (adapts to paper)"
+          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105"
+          style="background: linear-gradient(135deg, #18181b 50%, #f4f4f5 50%);"></button>
+        <button type="button" data-color="#1d4ed8" title="Cobalt Blue"
+          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#1d4ed8;"></button>
+        <button type="button" data-color="#dc2626" title="Crimson Red"
+          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#dc2626;"></button>
+        <button type="button" data-color="#15803d" title="Forest Green"
+          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#15803d;"></button>
+        <button type="button" data-color="#d97706" title="Amber"
+          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#d97706;"></button>
+      </div>
+
+      <!-- Quick Size Control (desktop) -->
+      <label class="hidden lg:flex items-center gap-2 pl-2 border-l border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+        <span>Size</span>
+        <input id="quick-size" type="range" min="1.5" max="24" step="0.5" value="4.5" class="w-20" />
+        <span id="quick-size-val" class="font-mono tabular-nums w-8 text-[var(--foreground)]">4.5</span>
+      </label>
+    </div>
+
+    <!-- Right: Live Pressure Pill + Actions -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="toggle-pressure-panel" type="button" title="Pressure threshold & calibration"
+        class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition-colors text-xs">
+        <span id="status-dot" class="w-2 h-2 rounded-full bg-[var(--muted-foreground)] shrink-0"></span>
+        <div class="flex items-center gap-1 font-mono tabular-nums">
+          <span class="text-[var(--muted-foreground)] hidden sm:inline">P:</span>
+          <span id="hud-raw-p" class="font-semibold">0.00</span>
+          <span class="text-[var(--muted-foreground)]">/</span>
+          <span id="hud-thresh" class="text-[var(--primary)] font-semibold">0.28</span>
+        </div>
+        <div class="hidden sm:block relative w-16 h-2 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+          <div id="hud-bar-fill" class="h-full w-0 bg-[var(--primary)]"></div>
+          <div id="hud-bar-marker" class="absolute top-0 bottom-0 w-0.5 bg-[var(--warning)]" style="left: 28%;"></div>
+        </div>
+        <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+
+      <div class="flex items-center gap-1">
+        <button id="btn-undo" type="button" title="Undo (Ctrl+Z)" disabled
+          class="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] disabled:opacity-40 transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+          </svg>
+        </button>
+        <button id="btn-redo" type="button" title="Redo (Ctrl+Y)" disabled
+          class="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] disabled:opacity-40 transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/>
+          </svg>
+        </button>
+        <button id="btn-clear" type="button" title="Clear Canvas"
+          class="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--error)] transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+          </svg>
+        </button>
+        <button id="btn-export" type="button" title="Export PNG"
+          class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 transition-opacity flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span class="hidden sm:inline">PNG</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="relative flex-1 w-full min-h-0 overflow-hidden">
+    <canvas id="draw-canvas" class="w-full h-full"></canvas>
+
+    <!-- Subtle Empty Hint -->
+    <div id="empty-hint" class="pointer-events-none absolute inset-0 flex items-center justify-center p-6 transition-opacity duration-300">
+      <div class="hint-card max-w-sm text-center space-y-2 backdrop-blur-sm border border-[var(--border)] rounded-xl px-5 py-4 shadow-sm">
+        <p class="text-sm font-medium text-[var(--foreground)]">Ready for Honor Choice Pencil</p>
+        <p id="hint-subtext" class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+          Pen-only palm rejection is active. Hover input below <span class="font-mono text-[var(--foreground)]">0.28</span> pressure is ignored; nib contact above <span class="font-mono text-[var(--foreground)]">0.28</span> rescales smoothly to <span class="font-mono text-[var(--foreground)]">0–100%</span>.
+        </p>
+      </div>
+    </div>
+
+    <!-- Transient Toast -->
+    <div id="toast" class="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] shadow-md text-xs text-[var(--foreground)] opacity-0 transition-opacity duration-200 z-30"></div>
+
+    <!-- Pressure & Calibration Drawer -->
+    <aside id="pressure-drawer" aria-label="Pressure Gate & Settings"
+      class="hidden absolute top-3 right-3 bottom-3 w-[calc(100%-1.5rem)] max-w-xs sm:max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-lg flex-col overflow-hidden z-30">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-sm font-semibold">Pressure Gate &amp; Calibration</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Hover rejection &amp; glitch smoothing</p>
+        </div>
+        <button id="close-drawer" type="button" aria-label="Close panel"
+          class="p-1 rounded-md hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-scroll flex-1 overflow-y-auto p-4 space-y-5 text-xs">
+        <!-- Live Telemetry Meter -->
+        <section class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-medium text-[var(--foreground)]">Live Stylus Signal</span>
+            <span id="panel-state-badge" class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">Idle</span>
+          </div>
+
+          <div class="flex items-center justify-between font-mono text-xs tabular-nums text-[var(--muted-foreground)]">
+            <span id="meter-raw-label">Raw: 0.000</span>
+            <span id="meter-norm-label">Norm: 0.000</span>
+          </div>
+
+          <div class="relative h-3.5 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+            <div id="meter-deadzone" class="deadzone-tint absolute inset-y-0 left-0" style="width: 28%;"></div>
+            <div id="meter-release-line" class="release-line absolute inset-y-0 w-px" style="left: 24%;"></div>
+            <div id="meter-fill" class="absolute inset-y-0 left-0 w-0 bg-[var(--primary)]"></div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-0.5 text-center font-mono tabular-nums">
+            <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg py-1.5 px-2">
+              <div class="text-[var(--muted-foreground)]">Type</div>
+              <div id="tel-type" class="font-semibold text-[var(--foreground)]">—</div>
+            </div>
+            <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg py-1.5 px-2">
+              <div class="text-[var(--muted-foreground)]">Peak Hover</div>
+              <div id="tel-peak-hover" class="font-semibold text-[var(--foreground)]">—</div>
+            </div>
+            <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg py-1.5 px-2">
+              <div class="text-[var(--muted-foreground)]">Coalesced</div>
+              <div id="tel-coalesced" class="font-semibold text-[var(--foreground)]">0</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pressure Threshold & Glitch Reduction Controls -->
+        <section class="space-y-3 pt-3 border-t border-[var(--border)]">
+          <div class="flex items-center justify-between">
+            <span class="font-medium text-[var(--foreground)]">Threshold &amp; Anti-Glitch</span>
+            <button id="btn-reset-honor" type="button" class="text-[var(--link)] hover:underline font-medium">Honor Default (0.28)</button>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between">
+              <label for="slider-threshold" class="text-[var(--muted-foreground)]">Start Threshold</label>
+              <span id="val-threshold" class="font-mono tabular-nums font-semibold">0.28</span>
+            </div>
+            <input id="slider-threshold" type="range" min="0.00" max="0.80" step="0.01" value="0.28" class="w-full" />
+            <p class="text-[var(--muted-foreground)]">Pressures below this value are treated as hover and ignored.</p>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between">
+              <label for="slider-hysteresis" class="text-[var(--muted-foreground)]">Release Hysteresis</label>
+              <span id="val-hysteresis" class="font-mono tabular-nums font-semibold">0.04</span>
+            </div>
+            <input id="slider-hysteresis" type="range" min="0.00" max="0.15" step="0.01" value="0.04" class="w-full" />
+            <p class="text-[var(--muted-foreground)]">Ends stroke at <span id="val-release-at" class="font-mono text-[var(--foreground)]">0.24</span> to prevent dashed breaks. Set to 0.00 for strict single-threshold mode.</p>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between">
+              <label for="slider-stabilizer" class="text-[var(--muted-foreground)]">Stroke Stabilization</label>
+              <span id="val-stabilizer" class="font-mono tabular-nums font-semibold">4 / 10</span>
+            </div>
+            <input id="slider-stabilizer" type="range" min="0" max="10" step="1" value="4" class="w-full" />
+            <p class="text-[var(--muted-foreground)]">Smooths diagonal digitizer wobble and jitter without slowing fast handwriting.</p>
+          </div>
+
+          <label class="flex items-center justify-between gap-3 pt-1 cursor-pointer">
+            <div>
+              <div class="font-medium text-[var(--foreground)]">Pen-Only Palm Rejection</div>
+              <div class="text-[var(--muted-foreground)]">Ignore touch/palm &amp; mouse (<code class="font-mono">pointerType === 'pen'</code>)</div>
+            </div>
+            <input id="chk-pen-only" type="checkbox" checked class="w-4 h-4 accent-[var(--primary)] shrink-0" />
+          </label>
+        </section>
+
+        <!-- 2-Step Guided Calibration -->
+        <section class="space-y-2.5 pt-3 border-t border-[var(--border)]">
+          <div class="flex items-center justify-between">
+            <span class="font-medium text-[var(--foreground)]">Auto-Calibrate Pencil</span>
+            <span id="cal-status" class="text-[var(--muted-foreground)]">Optional</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-cal-hover" type="button"
+              class="px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-left transition-colors">
+              <div class="font-medium text-[var(--foreground)]">1. Sample Hover</div>
+              <div id="cal-hover-val" class="font-mono text-[var(--muted-foreground)] mt-0.5">Not measured</div>
+            </button>
+            <button id="btn-cal-touch" type="button"
+              class="px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-left transition-colors">
+              <div class="font-medium text-[var(--foreground)]">2. Sample Touch</div>
+              <div id="cal-touch-val" class="font-mono text-[var(--muted-foreground)] mt-0.5">Not measured</div>
+            </button>
+          </div>
+          <button id="btn-cal-apply" type="button" disabled
+            class="w-full py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium disabled:opacity-40 transition-opacity">
+            Apply Calibrated Threshold
+          </button>
+        </section>
+
+        <!-- Brush & Paper Controls -->
+        <section class="space-y-3 pt-3 border-t border-[var(--border)]">
+          <span class="font-medium text-[var(--foreground)] block">Ink &amp; Paper</span>
+
+          <div class="flex sm:hidden items-center justify-between gap-2">
+            <span class="text-[var(--muted-foreground)]">Color</span>
+            <div class="flex items-center gap-2" id="mobile-color-swatches">
+              <button type="button" data-color="auto" class="swatch-btn w-6 h-6 rounded-full border-2" style="background: linear-gradient(135deg, #18181b 50%, #f4f4f5 50%);"></button>
+              <button type="button" data-color="#1d4ed8" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#1d4ed8;"></button>
+              <button type="button" data-color="#dc2626" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#dc2626;"></button>
+              <button type="button" data-color="#15803d" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#15803d;"></button>
+              <button type="button" data-color="#d97706" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#d97706;"></button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between">
+              <label for="panel-size" class="text-[var(--muted-foreground)]">Stroke Width</label>
+              <span id="panel-size-val" class="font-mono tabular-nums font-semibold">4.5 px</span>
+            </div>
+            <input id="panel-size" type="range" min="1.5" max="24" step="0.5" value="4.5" class="w-full" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between">
+              <label for="slider-min-width" class="text-[var(--muted-foreground)]">Min Light-Touch Ratio</label>
+              <span id="val-min-width" class="font-mono tabular-nums font-semibold">25%</span>
+            </div>
+            <input id="slider-min-width" type="range" min="0.05" max="0.80" step="0.05" value="0.25" class="w-full" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="select-paper-theme" class="block text-[var(--muted-foreground)] mb-1">Paper Tone</label>
+              <select id="select-paper-theme" class="w-full px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                <option value="auto">Match System Theme</option>
+                <option value="white">Crisp White</option>
+                <option value="cream">Warm Cream</option>
+                <option value="dark">Dark Slate</option>
+              </select>
+            </div>
+            <div>
+              <label for="select-paper-guide" class="block text-[var(--muted-foreground)] mb-1">Guide Pattern</label>
+              <select id="select-paper-guide" class="w-full px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                <option value="blank">Blank</option>
+                <option value="dots" selected>Dot Grid</option>
+                <option value="ruled">Ruled Lines</option>
+              </select>
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. State & Persisted Settings
+      // ============================================================
+      const STORAGE_KEY = 'honor_pencil_pad_settings_v2';
+
+      const state = {
+        threshold: 0.28,       // Safely between 0.16 (hover) and 0.50 (touch)
+        hysteresis: 0.04,      // Release threshold = threshold - hysteresis
+        stabilization: 4,      // 0..10 adaptive smoothing to kill diagonal wobble
+        penOnly: true,         // Built-in palm rejection (pointerType === 'pen')
+        tool: 'pen',           // 'pen' | 'highlighter' | 'eraser'
+        color: 'auto',         // 'auto' or hex string
+        baseSize: 4.5,
+        minWidthRatio: 0.25,
+        paperTheme: 'auto',    // 'auto' | 'white' | 'cream' | 'dark'
+        paperGuide: 'dots',    // 'blank' | 'dots' | 'ruled'
+      };
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && typeof saved === 'object') {
+          Object.assign(state, saved);
+        }
+      } catch (_) {}
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      let strokes = [];
+      let redoStack = [];
+      let currentStroke = null;
+      let isDrawing = false;
+      let activePointerId = null;
+      let lastPointTime = 0;
+
+      // Telemetry & Calibration state
+      let peakHoverSeen = 0;
+      let calMode = null;
+      let calHoverPeak = null;
+      let calTouchSamples = [];
+      let lastPalmToastAt = 0;
+
+      // rAF batching for flicker-free compositing
+      let compositeScheduled = false;
+
+      // ============================================================
+      // 2. DOM & Canvas Layer References
+      // ============================================================
+      const canvas = document.getElementById('draw-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const bgCanvas = document.createElement('canvas');
+      const bgCtx = bgCanvas.getContext('2d');
+      const inkCanvas = document.createElement('canvas');
+      const inkCtx = inkCanvas.getContext('2d');
+
+      const emptyHint = document.getElementById('empty-hint');
+      const hintSubtext = document.getElementById('hint-subtext');
+      const toastEl = document.getElementById('toast');
+
+      const drawer = document.getElementById('pressure-drawer');
+      const btnToggleDrawer = document.getElementById('toggle-pressure-panel');
+      const btnCloseDrawer = document.getElementById('close-drawer');
+
+      const statusDot = document.getElementById('status-dot');
+      const hudRawP = document.getElementById('hud-raw-p');
+      const hudThresh = document.getElementById('hud-thresh');
+      const hudBarFill = document.getElementById('hud-bar-fill');
+      const hudBarMarker = document.getElementById('hud-bar-marker');
+
+      const panelStateBadge = document.getElementById('panel-state-badge');
+      const meterDeadzone = document.getElementById('meter-deadzone');
+      const meterReleaseLine = document.getElementById('meter-release-line');
+      const meterFill = document.getElementById('meter-fill');
+      const meterRawLabel = document.getElementById('meter-raw-label');
+      const meterNormLabel = document.getElementById('meter-norm-label');
+      const telType = document.getElementById('tel-type');
+      const telPeakHover = document.getElementById('tel-peak-hover');
+      const telCoalesced = document.getElementById('tel-coalesced');
+
+      const sliderThreshold = document.getElementById('slider-threshold');
+      const valThreshold = document.getElementById('val-threshold');
+      const sliderHysteresis = document.getElementById('slider-hysteresis');
+      const valHysteresis = document.getElementById('val-hysteresis');
+      const valReleaseAt = document.getElementById('val-release-at');
+      const sliderStabilizer = document.getElementById('slider-stabilizer');
+      const valStabilizer = document.getElementById('val-stabilizer');
+      const chkPenOnly = document.getElementById('chk-pen-only');
+      const btnResetHonor = document.getElementById('btn-reset-honor');
+
+      const btnCalHover = document.getElementById('btn-cal-hover');
+      const btnCalTouch = document.getElementById('btn-cal-touch');
+      const btnCalApply = document.getElementById('btn-cal-apply');
+      const calHoverVal = document.getElementById('cal-hover-val');
+      const calTouchVal = document.getElementById('cal-touch-val');
+      const calStatus = document.getElementById('cal-status');
+
+      const quickSize = document.getElementById('quick-size');
+      const quickSizeVal = document.getElementById('quick-size-val');
+      const panelSize = document.getElementById('panel-size');
+      const panelSizeVal = document.getElementById('panel-size-val');
+      const sliderMinWidth = document.getElementById('slider-min-width');
+      const valMinWidth = document.getElementById('val-min-width');
+      const selectPaperTheme = document.getElementById('select-paper-theme');
+      const selectPaperGuide = document.getElementById('select-paper-guide');
+
+      const btnUndo = document.getElementById('btn-undo');
+      const btnRedo = document.getElementById('btn-redo');
+      const btnClear = document.getElementById('btn-clear');
+      const btnExport = document.getElementById('btn-export');
+
+      const toolBtns = document.querySelectorAll('.tool-btn');
+      const swatchBtns = document.querySelectorAll('.swatch-btn');
+
+      // ============================================================
+      // 3. Theme & Paper Palette Resolution
+      // ============================================================
+      function getCssVar(name, fallback) {
+        const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return val || fallback;
+      }
+
+      function isHostLightTheme() {
+        if (document.documentElement.classList.contains('light')) return true;
+        if (document.documentElement.classList.contains('dark')) return false;
+        return !window.matchMedia || !window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+
+      function getPaperPalette() {
+        const mode = state.paperTheme;
+        if (mode === 'white') {
+          return { bg: '#ffffff', guide: 'rgba(15, 23, 42, 0.14)', autoInk: '#111827' };
+        }
+        if (mode === 'cream') {
+          return { bg: '#fbf7ee', guide: 'rgba(120, 90, 50, 0.16)', autoInk: '#1f1b16' };
+        }
+        if (mode === 'dark') {
+          return { bg: '#16181d', guide: 'rgba(226, 232, 240, 0.13)', autoInk: '#f3f4f6' };
+        }
+        const light = isHostLightTheme();
+        return {
+          bg: getCssVar('--background', light ? '#ffffff' : '#14161a'),
+          guide: light ? 'rgba(15, 23, 42, 0.12)' : 'rgba(241, 245, 249, 0.12)',
+          autoInk: getCssVar('--foreground', light ? '#111827' : '#f3f4f6'),
+        };
+      }
+
+      function resolveStrokeColor(colorKey, palette) {
+        return colorKey === 'auto' ? palette.autoInk : colorKey;
+      }
+
+      // ============================================================
+      // 4. Canvas Sizing, Cached Background & Smooth Ink Rendering
+      // ============================================================
+      let viewWidth = 0;
+      let viewHeight = 0;
+      let dpr = 1;
+
+      function rebuildPaperCache() {
+        const palette = getPaperPalette();
+        bgCtx.save();
+        bgCtx.fillStyle = palette.bg;
+        bgCtx.fillRect(0, 0, viewWidth, viewHeight);
+
+        if (state.paperGuide === 'dots') {
+          const spacing = 26;
+          bgCtx.fillStyle = palette.guide;
+          for (let y = spacing; y < viewHeight; y += spacing) {
+            for (let x = spacing; x < viewWidth; x += spacing) {
+              bgCtx.beginPath();
+              bgCtx.arc(x, y, 1.05, 0, Math.PI * 2);
+              bgCtx.fill();
+            }
+          }
+        } else if (state.paperGuide === 'ruled') {
+          const spacing = 32;
+          bgCtx.strokeStyle = palette.guide;
+          bgCtx.lineWidth = 1;
+          bgCtx.beginPath();
+          for (let y = spacing; y < viewHeight; y += spacing) {
+            bgCtx.moveTo(0, y + 0.5);
+            bgCtx.lineTo(viewWidth, y + 0.5);
+          }
+          bgCtx.stroke();
+        }
+        bgCtx.restore();
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 3);
+        viewWidth = Math.max(1, Math.floor(rect.width));
+        viewHeight = Math.max(1, Math.floor(rect.height));
+
+        const pxW = Math.floor(viewWidth * dpr);
+        const pxH = Math.floor(viewHeight * dpr);
+
+        canvas.width = pxW;
+        canvas.height = pxH;
+        bgCanvas.width = pxW;
+        bgCanvas.height = pxH;
+        inkCanvas.width = pxW;
+        inkCanvas.height = pxH;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        rebuildPaperCache();
+        redrawAll();
+      }
+
+      function computeWidth(stroke, normP) {
+        if (stroke.tool === 'highlighter') {
+          return stroke.baseSize * 3.4;
+        }
+        if (stroke.tool === 'eraser') {
+          return Math.max(8, stroke.baseSize * 2.4 * (0.5 + 0.7 * normP));
+        }
+        const ratio = stroke.minWidthRatio + (1 - stroke.minWidthRatio) * Math.pow(normP, 0.85);
+        return Math.max(0.75, stroke.baseSize * 1.9 * ratio);
+      }
+
+      function drawVariableSegment(targetCtx, p0, ctrl, p1, w0, w1, color, isEraser) {
+        targetCtx.save();
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+        if (isEraser) {
+          targetCtx.globalCompositeOperation = 'destination-out';
+          targetCtx.strokeStyle = 'rgba(0,0,0,1)';
+        } else {
+          targetCtx.globalCompositeOperation = 'source-over';
+          targetCtx.strokeStyle = color;
+        }
+
+        const chord = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        const ctrlLen = Math.hypot(ctrl.x - p0.x, ctrl.y - p0.y) + Math.hypot(p1.x - ctrl.x, p1.y - ctrl.y);
+        const approxLen = Math.max(chord, ctrlLen);
+        const widthDelta = Math.abs(w1 - w0);
+
+        if (widthDelta < 0.25 && approxLen < 12) {
+          targetCtx.lineWidth = (w0 + w1) * 0.5;
+          targetCtx.beginPath();
+          targetCtx.moveTo(p0.x, p0.y);
+          targetCtx.quadraticCurveTo(ctrl.x, ctrl.y, p1.x, p1.y);
+          targetCtx.stroke();
+          targetCtx.restore();
+          return;
+        }
+
+        const steps = Math.max(2, Math.min(48, Math.ceil(Math.max(approxLen / 2.2, widthDelta * 3))));
+        let lx = p0.x;
+        let ly = p0.y;
+
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          const mt = 1 - t;
+          const nx = mt * mt * p0.x + 2 * mt * t * ctrl.x + t * t * p1.x;
+          const ny = mt * mt * p0.y + 2 * mt * t * ctrl.y + t * t * p1.y;
+          targetCtx.lineWidth = w0 + (w1 - w0) * t;
+          targetCtx.beginPath();
+          targetCtx.moveTo(lx, ly);
+          targetCtx.lineTo(nx, ny);
+          targetCtx.stroke();
+          lx = nx;
+          ly = ny;
+        }
+        targetCtx.restore();
+      }
+
+      function drawDot(targetCtx, pt, stroke, palette) {
+        const w = computeWidth(stroke, pt.p);
+        targetCtx.save();
+        if (stroke.tool === 'eraser') {
+          targetCtx.globalCompositeOperation = 'destination-out';
+          targetCtx.fillStyle = 'rgba(0,0,0,1)';
+        } else {
+          targetCtx.globalCompositeOperation = 'source-over';
+          targetCtx.fillStyle = resolveStrokeColor(stroke.color, palette);
+          if (stroke.tool === 'highlighter') targetCtx.globalAlpha = 0.28;
+        }
+        targetCtx.beginPath();
+        targetCtx.arc(pt.x, pt.y, w * 0.5, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.restore();
+      }
+
+      function renderFullStroke(targetCtx, stroke, palette) {
+        const pts = stroke.points;
+        if (!pts.length) return;
+
+        if (stroke.tool === 'highlighter') {
+          targetCtx.save();
+          targetCtx.globalCompositeOperation = 'source-over';
+          targetCtx.globalAlpha = 0.28;
+          targetCtx.strokeStyle = resolveStrokeColor(stroke.color, palette);
+          targetCtx.lineWidth = computeWidth(stroke, 0.5);
+          targetCtx.lineCap = 'round';
+          targetCtx.lineJoin = 'round';
+          targetCtx.beginPath();
+          targetCtx.moveTo(pts[0].x, pts[0].y);
+          if (pts.length === 1) {
+            targetCtx.lineTo(pts[0].x + 0.01, pts[0].y + 0.01);
+          } else {
+            for (let i = 1; i < pts.length - 1; i++) {
+              const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+              const my = (pts[i].y + pts[i + 1].y) * 0.5;
+              targetCtx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+            }
+            const last = pts[pts.length - 1];
+            targetCtx.lineTo(last.x, last.y);
+          }
+          targetCtx.stroke();
+          targetCtx.restore();
+          return;
+        }
+
+        const isEraser = stroke.tool === 'eraser';
+        const color = resolveStrokeColor(stroke.color, palette);
+
+        if (pts.length === 1) {
+          drawDot(targetCtx, pts[0], stroke, palette);
+          return;
+        }
+
+        let prevMid = { x: pts[0].x, y: pts[0].y };
+        let prevW = computeWidth(stroke, pts[0].p);
+
+        for (let i = 1; i < pts.length; i++) {
+          const curr = pts[i];
+          const prev = pts[i - 1];
+          const mid = i < pts.length - 1
+            ? { x: (prev.x + curr.x) * 0.5, y: (prev.y + curr.y) * 0.5 }
+            : { x: curr.x, y: curr.y };
+          const nextW = computeWidth(stroke, curr.p);
+          drawVariableSegment(targetCtx, prevMid, prev, mid, prevW, nextW, color, isEraser);
+          prevMid = mid;
+          prevW = nextW;
+        }
+      }
+
+      function compositeNow() {
+        compositeScheduled = false;
+        ctx.drawImage(bgCanvas, 0, 0, viewWidth, viewHeight);
+        ctx.drawImage(inkCanvas, 0, 0, viewWidth, viewHeight);
+        if (currentStroke && currentStroke.tool === 'highlighter') {
+          renderFullStroke(ctx, currentStroke, getPaperPalette());
+        }
+      }
+
+      function scheduleComposite() {
+        if (!compositeScheduled) {
+          compositeScheduled = true;
+          requestAnimationFrame(compositeNow);
+        }
+      }
+
+      function redrawAll() {
+        const palette = getPaperPalette();
+        inkCtx.clearRect(0, 0, viewWidth, viewHeight);
+        for (const s of strokes) {
+          renderFullStroke(inkCtx, s, palette);
+        }
+        if (currentStroke && currentStroke.tool !== 'highlighter') {
+          renderFullStroke(inkCtx, currentStroke, palette);
+        }
+        compositeNow();
+        updateEmptyHint();
+        updateUndoRedoButtons();
+      }
+
+      // ============================================================
+      // 5. Stroke Lifecycle with Adaptive Stabilization & Entry Ramp
+      // ============================================================
+      function startStroke(x, y, normP, nowMs) {
+        redoStack = [];
+        lastPointTime = nowMs || performance.now();
+        const entryP = normP * 0.65;
+        currentStroke = {
+          tool: state.tool,
+          color: state.color,
+          baseSize: state.baseSize,
+          minWidthRatio: state.minWidthRatio,
+          points: [{ x, y, p: entryP }],
+          lastMid: { x, y },
+          lastW: null,
+        };
+        currentStroke.lastW = computeWidth(currentStroke, entryP);
+
+        const palette = getPaperPalette();
+        if (currentStroke.tool !== 'highlighter') {
+          drawDot(inkCtx, currentStroke.points[0], currentStroke, palette);
+        }
+        scheduleComposite();
+        updateEmptyHint();
+      }
+
+      function addPoint(rawX, rawY, normP, nowMs) {
+        if (!currentStroke) return;
+        const pts = currentStroke.points;
+        const prev = pts[pts.length - 1];
+        const tNow = nowMs || performance.now();
+        const dt = Math.max(1, tNow - lastPointTime);
+
+        const rawDist = Math.hypot(rawX - prev.x, rawY - prev.y);
+
+        if (rawDist > 140 && dt < 45) {
+          endStroke();
+          startStroke(rawX, rawY, normP, tNow);
+          return;
+        }
+        lastPointTime = tNow;
+
+        let sx = rawX;
+        let sy = rawY;
+        if (state.stabilization > 0) {
+          const s = state.stabilization / 10;
+          const minAlpha = 1 - s * 0.74;
+          const speedFactor = Math.min(1, rawDist / 18);
+          const alpha = minAlpha + (1 - minAlpha) * speedFactor;
+          sx = prev.x + (rawX - prev.x) * alpha;
+          sy = prev.y + (rawY - prev.y) * alpha;
+        }
+
+        const smoothP = prev.p * 0.45 + normP * 0.55;
+        const dist = Math.hypot(sx - prev.x, sy - prev.y);
+        if (dist < 0.75 && Math.abs(smoothP - prev.p) < 0.04) return;
+
+        const pt = { x: sx, y: sy, p: smoothP };
+        pts.push(pt);
+
+        const palette = getPaperPalette();
+        if (currentStroke.tool !== 'highlighter') {
+          const mid = { x: (prev.x + pt.x) * 0.5, y: (prev.y + pt.y) * 0.5 };
+          const nextW = computeWidth(currentStroke, smoothP);
+          drawVariableSegment(
+            inkCtx,
+            currentStroke.lastMid,
+            prev,
+            mid,
+            currentStroke.lastW,
+            nextW,
+            resolveStrokeColor(currentStroke.color, palette),
+            currentStroke.tool === 'eraser'
+          );
+          currentStroke.lastMid = mid;
+          currentStroke.lastW = nextW;
+        }
+        scheduleComposite();
+      }
+
+      function endStroke() {
+        if (!currentStroke) return;
+        const finished = currentStroke;
+        currentStroke = null;
+
+        const palette = getPaperPalette();
+        if (finished.tool === 'highlighter') {
+          renderFullStroke(inkCtx, finished, palette);
+        } else if (finished.points.length > 1) {
+          const last = finished.points[finished.points.length - 1];
+          const endW = computeWidth(finished, last.p * 0.75);
+          drawVariableSegment(
+            inkCtx,
+            finished.lastMid,
+            last,
+            last,
+            finished.lastW,
+            endW,
+            resolveStrokeColor(finished.color, palette),
+            finished.tool === 'eraser'
+          );
+        }
+
+        strokes.push(finished);
+        if (strokes.length > 200) strokes.shift();
+        scheduleComposite();
+        updateUndoRedoButtons();
+      }
+
+      // ============================================================
+      // 6. Core Honor Choice Pencil Pressure Gate Engine
+      // ============================================================
+      function getDownThreshold() {
+        return state.threshold;
+      }
+
+      function getUpThreshold() {
+        return Math.max(0, Number((state.threshold - state.hysteresis).toFixed(3)));
+      }
+
+      function normalizePressure(rawP, floor) {
+        if (floor >= 0.99) return 1;
+        return Math.max(0, Math.min(1, (rawP - floor) / (1 - floor)));
+      }
+
+      function updateTelemetry(rawP, normP, pointerType, status, coalescedCount) {
+        const clampedRaw = Math.max(0, Math.min(1, rawP || 0));
+        const clampedNorm = Math.max(0, Math.min(1, normP || 0));
+
+        hudRawP.textContent = clampedRaw.toFixed(2);
+        hudBarFill.style.width = `${(clampedRaw * 100).toFixed(1)}%`;
+
+        meterRawLabel.textContent = `Raw: ${clampedRaw.toFixed(3)}`;
+        meterNormLabel.textContent = `Norm: ${clampedNorm.toFixed(3)}`;
+        meterFill.style.width = `${(clampedRaw * 100).toFixed(1)}%`;
+
+        if (pointerType) telType.textContent = pointerType;
+        if (typeof coalescedCount === 'number') telCoalesced.textContent = String(coalescedCount);
+
+        const primary = getCssVar('--primary', '#2563eb');
+        const success = getCssVar('--success', '#16a34a');
+        const warning = getCssVar('--warning', '#d97706');
+        const muted = getCssVar('--muted-foreground', '#6b7280');
+
+        if (status === 'drawing') {
+          statusDot.style.background = success;
+          hudBarFill.style.background = success;
+          meterFill.style.background = success;
+          panelStateBadge.textContent = 'Drawing';
+          panelStateBadge.style.color = success;
+        } else if (status === 'hover') {
+          statusDot.style.background = warning;
+          hudBarFill.style.background = warning;
+          meterFill.style.background = warning;
+          panelStateBadge.textContent = 'Hover (Ignored)';
+          panelStateBadge.style.color = warning;
+        } else if (status === 'rejected') {
+          statusDot.style.background = muted;
+          panelStateBadge.textContent = 'Palm Ignored';
+          panelStateBadge.style.color = muted;
+        } else {
+          statusDot.style.background = muted;
+          hudBarFill.style.background = primary;
+          meterFill.style.background = primary;
+          panelStateBadge.textContent = 'Idle';
+          panelStateBadge.style.color = muted;
+        }
+      }
+
+      function handleCalibrationSample(pressure) {
+        if (!calMode) return false;
+        if (calMode === 'hover') {
+          if (calHoverPeak === null || pressure > calHoverPeak) {
+            calHoverPeak = pressure;
+            calHoverVal.textContent = `Peak: ${calHoverPeak.toFixed(3)}`;
+          }
+          updateCalibrationApplyButton();
+          return true;
+        }
+        if (calMode === 'touch') {
+          if (pressure > 0.01) {
+            calTouchSamples.push(pressure);
+            calTouchSamples.sort((a, b) => a - b);
+            const lowTouch = calTouchSamples[Math.floor(calTouchSamples.length * 0.15)];
+            calTouchVal.textContent = `Touch: ${lowTouch.toFixed(3)}`;
+            updateCalibrationApplyButton();
+          }
+          return true;
+        }
+        return false;
+      }
+
+      function processPointerEvent(e, isDownEvent) {
+        if (state.penOnly && e.pointerType !== 'pen') {
+          updateTelemetry(0, 0, e.pointerType, 'rejected', 0);
+          if (isDownEvent) {
+            const now = Date.now();
+            if (now - lastPalmToastAt > 2400) {
+              lastPalmToastAt = now;
+              showToast(`Ignored ${e.pointerType} input (Pen-Only Palm Rejection is ON)`);
+            }
+          }
+          return;
+        }
+
+        if (activePointerId !== null && e.pointerId !== activePointerId) return;
+
+        if (!state.penOnly && e.pointerType === 'mouse' && (e.buttons & 1) === 0) {
+          if (isDrawing) finishPointer(e.pointerId);
+          updateTelemetry(0, 0, 'mouse', 'idle', 0);
+          return;
+        }
+
+        const rawList = (!isDownEvent && typeof e.getCoalescedEvents === 'function')
+          ? e.getCoalescedEvents()
+          : [];
+        const events = rawList && rawList.length > 0 ? rawList : [e];
+        const rect = canvas.getBoundingClientRect();
+        const downT = getDownThreshold();
+        const upT = getUpThreshold();
+        const nowMs = performance.now();
+
+        let lastRawP = 0;
+        let lastNormP = 0;
+
+        for (const pt of events) {
+          const x = pt.clientX - rect.left;
+          const y = pt.clientY - rect.top;
+          const p = typeof pt.pressure === 'number' ? pt.pressure : 0;
+          lastRawP = p;
+
+          if (calMode && pt.pointerType === 'pen') {
+            handleCalibrationSample(p);
+            updateTelemetry(p, 0, pt.pointerType, calMode === 'hover' ? 'hover' : 'drawing', events.length);
+            continue;
+          }
+
+          if (!isDrawing) {
+            if (p >= downT) {
+              const normP = normalizePressure(p, upT);
+              lastNormP = normP;
+              isDrawing = true;
+              activePointerId = e.pointerId;
+              try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+              startStroke(x, y, normP, pt.timeStamp || nowMs);
+            } else if (p > 0 && p > peakHoverSeen) {
+              peakHoverSeen = p;
+              telPeakHover.textContent = peakHoverSeen.toFixed(3);
+            }
+          } else {
+            if (p >= upT) {
+              const normP = normalizePressure(p, upT);
+              lastNormP = normP;
+              addPoint(x, y, normP, pt.timeStamp || nowMs);
+            } else {
+              finishPointer(e.pointerId);
+              lastNormP = 0;
+            }
+          }
+        }
+
+        if (!calMode) {
+          const status = isDrawing ? 'drawing' : (lastRawP > 0 ? 'hover' : 'idle');
+          updateTelemetry(lastRawP, lastNormP, e.pointerType, status, events.length);
+        }
+      }
+
+      function finishPointer(pointerId) {
+        if (isDrawing) {
+          isDrawing = false;
+          endStroke();
+        }
+        if (activePointerId !== null && (pointerId === undefined || activePointerId === pointerId)) {
+          try { canvas.releasePointerCapture(activePointerId); } catch (_) {}
+          activePointerId = null;
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        processPointerEvent(e, true);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        processPointerEvent(e, false);
+      });
+
+      ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach((evt) => {
+        canvas.addEventListener(evt, (e) => {
+          if (state.penOnly && e.pointerType !== 'pen' && !isDrawing) return;
+          if (activePointerId === null || e.pointerId === activePointerId || evt === 'pointercancel') {
+            finishPointer(e.pointerId);
+          }
+          if (evt === 'pointerleave' || evt === 'pointercancel') {
+            updateTelemetry(0, 0, e.pointerType, 'idle', 0);
+          }
+        });
+      });
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      // ============================================================
+      // 7. UI Synchronization & Controls
+      // ============================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 2200);
+      }
+
+      function updateEmptyHint() {
+        const hasInk = strokes.length > 0 || currentStroke !== null;
+        emptyHint.style.opacity = hasInk ? '0' : '1';
+      }
+
+      function updateUndoRedoButtons() {
+        btnUndo.disabled = strokes.length === 0;
+        btnRedo.disabled = redoStack.length === 0;
+      }
+
+      function syncThresholdUI() {
+        const t = state.threshold;
+        const h = state.hysteresis;
+        const releaseAt = getUpThreshold();
+
+        sliderThreshold.value = t.toFixed(2);
+        valThreshold.textContent = t.toFixed(2);
+        hudThresh.textContent = t.toFixed(2);
+
+        sliderHysteresis.value = h.toFixed(2);
+        valHysteresis.textContent = h.toFixed(2);
+        valReleaseAt.textContent = releaseAt.toFixed(2);
+
+        sliderStabilizer.value = String(state.stabilization);
+        valStabilizer.textContent = `${state.stabilization} / 10`;
+
+        hudBarMarker.style.left = `${(t * 100).toFixed(1)}%`;
+        meterDeadzone.style.width = `${(t * 100).toFixed(1)}%`;
+        meterReleaseLine.style.left = `${(releaseAt * 100).toFixed(1)}%`;
+
+        chkPenOnly.checked = state.penOnly;
+
+        hintSubtext.innerHTML = state.penOnly
+          ? `Pen-only palm rejection is active. Hover input below <span class="font-mono text-[var(--foreground)]">${t.toFixed(2)}</span> pressure is ignored; nib contact rescales smoothly to <span class="font-mono text-[var(--foreground)]">0–100%</span>.`
+          : `Pen, touch &amp; mouse active. Pen pressure below <span class="font-mono text-[var(--foreground)]">${t.toFixed(2)}</span> is ignored; nib contact rescales smoothly to <span class="font-mono text-[var(--foreground)]">0–100%</span>.`;
+      }
+
+      function syncToolAndColorUI() {
+        toolBtns.forEach((btn) => {
+          const active = btn.dataset.tool === state.tool;
+          btn.classList.toggle('bg-[var(--primary)]', active);
+          btn.classList.toggle('text-[var(--primary-foreground)]', active);
+          btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+        });
+
+        swatchBtns.forEach((btn) => {
+          const active = btn.dataset.color === state.color;
+          btn.style.borderColor = active ? getCssVar('--primary', '#2563eb') : 'transparent';
+          btn.style.transform = active ? 'scale(1.12)' : '';
+        });
+
+        quickSize.value = String(state.baseSize);
+        quickSizeVal.textContent = state.baseSize.toFixed(1);
+        panelSize.value = String(state.baseSize);
+        panelSizeVal.textContent = `${state.baseSize.toFixed(1)} px`;
+
+        sliderMinWidth.value = String(state.minWidthRatio);
+        valMinWidth.textContent = `${Math.round(state.minWidthRatio * 100)}%`;
+
+        selectPaperTheme.value = state.paperTheme;
+        selectPaperGuide.value = state.paperGuide;
+      }
+
+      function updateCalibrationApplyButton() {
+        btnCalApply.disabled = !(calHoverPeak !== null && calTouchSamples.length > 0);
+      }
+
+      function stopCalibration() {
+        calMode = null;
+        btnCalHover.classList.remove('ring-2', 'ring-[var(--primary)]');
+        btnCalTouch.classList.remove('ring-2', 'ring-[var(--primary)]');
+        calStatus.textContent = 'Ready';
+      }
+
+      function setDrawerOpen(open) {
+        if (open) {
+          drawer.classList.remove('hidden');
+          drawer.classList.add('flex');
+        } else {
+          drawer.classList.remove('flex');
+          drawer.classList.add('hidden');
+          if (calMode) stopCalibration();
+        }
+      }
+
+      toolBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.tool = btn.dataset.tool;
+          saveSettings();
+          syncToolAndColorUI();
+        });
+      });
+
+      swatchBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.color = btn.dataset.color;
+          if (state.tool === 'eraser') state.tool = 'pen';
+          saveSettings();
+          syncToolAndColorUI();
+        });
+      });
+
+      function onSizeChange(val) {
+        state.baseSize = parseFloat(val);
+        saveSettings();
+        syncToolAndColorUI();
+      }
+      quickSize.addEventListener('input', (e) => onSizeChange(e.target.value));
+      panelSize.addEventListener('input', (e) => onSizeChange(e.target.value));
+
+      sliderMinWidth.addEventListener('input', (e) => {
+        state.minWidthRatio = parseFloat(e.target.value);
+        saveSettings();
+        syncToolAndColorUI();
+      });
+
+      sliderThreshold.addEventListener('input', (e) => {
+        state.threshold = parseFloat(e.target.value);
+        saveSettings();
+        syncThresholdUI();
+      });
+
+      sliderHysteresis.addEventListener('input', (e) => {
+        state.hysteresis = parseFloat(e.target.value);
+        saveSettings();
+        syncThresholdUI();
+      });
+
+      sliderStabilizer.addEventListener('input', (e) => {
+        state.stabilization = parseInt(e.target.value, 10);
+        saveSettings();
+        syncThresholdUI();
+      });
+
+      chkPenOnly.addEventListener('change', (e) => {
+        state.penOnly = e.target.checked;
+        saveSettings();
+        syncThresholdUI();
+        showToast(state.penOnly ? 'Pen-Only Palm Rejection enabled' : 'All pointer types enabled (mouse/touch allowed)');
+      });
+
+      btnResetHonor.addEventListener('click', () => {
+        state.threshold = 0.28;
+        state.hysteresis = 0.04;
+        state.stabilization = 4;
+        state.penOnly = true;
+        peakHoverSeen = 0;
+        telPeakHover.textContent = '—';
+        saveSettings();
+        syncThresholdUI();
+        showToast('Reset to Honor Choice Pencil defaults (0.28 threshold)');
+      });
+
+      selectPaperTheme.addEventListener('change', (e) => {
+        state.paperTheme = e.target.value;
+        saveSettings();
+        rebuildPaperCache();
+        redrawAll();
+      });
+
+      selectPaperGuide.addEventListener('change', (e) => {
+        state.paperGuide = e.target.value;
+        saveSettings();
+        rebuildPaperCache();
+        compositeNow();
+      });
+
+      btnToggleDrawer.addEventListener('click', () => {
+        setDrawerOpen(drawer.classList.contains('hidden'));
+      });
+      btnCloseDrawer.addEventListener('click', () => setDrawerOpen(false));
+
+      btnCalHover.addEventListener('click', () => {
+        if (calMode === 'hover') { stopCalibration(); return; }
+        stopCalibration();
+        calMode = 'hover';
+        calHoverPeak = 0;
+        calHoverVal.textContent = 'Hover over canvas...';
+        calStatus.textContent = 'Sampling hover';
+        btnCalHover.classList.add('ring-2', 'ring-[var(--primary)]');
+        showToast('Hover your pencil over the canvas without touching, then tap Step 2');
+      });
+
+      btnCalTouch.addEventListener('click', () => {
+        if (calMode === 'touch') { stopCalibration(); return; }
+        stopCalibration();
+        calMode = 'touch';
+        calTouchSamples = [];
+        calTouchVal.textContent = 'Touch canvas lightly...';
+        calStatus.textContent = 'Sampling touch';
+        btnCalTouch.classList.add('ring-2', 'ring-[var(--primary)]');
+        showToast('Lightly touch the canvas with your pencil nib, then click Apply');
+      });
+
+      btnCalApply.addEventListener('click', () => {
+        if (calHoverPeak === null || !calTouchSamples.length) return;
+        calTouchSamples.sort((a, b) => a - b);
+        const lowTouch = calTouchSamples[Math.floor(calTouchSamples.length * 0.15)];
+        if (lowTouch <= calHoverPeak + 0.02) {
+          showToast('Touch pressure was not clearly above hover. Try sampling again.');
+          return;
+        }
+        const recommended = Math.max(0.02, Math.min(0.80, calHoverPeak + (lowTouch - calHoverPeak) * 0.35));
+        state.threshold = Number(recommended.toFixed(2));
+        state.hysteresis = Number(Math.min(0.05, Math.max(0.01, (lowTouch - calHoverPeak) * 0.12)).toFixed(2));
+        stopCalibration();
+        saveSettings();
+        syncThresholdUI();
+        showToast(`Calibrated threshold set to ${state.threshold.toFixed(2)}`);
+      });
+
+      function undo() {
+        if (!strokes.length) return;
+        redoStack.push(strokes.pop());
+        redrawAll();
+      }
+
+      function redo() {
+        if (!redoStack.length) return;
+        strokes.push(redoStack.pop());
+        redrawAll();
+      }
+
+      btnUndo.addEventListener('click', undo);
+      btnRedo.addEventListener('click', redo);
+
+      btnClear.addEventListener('click', () => {
+        if (!strokes.length) return;
+        redoStack = [];
+        strokes = [];
+        redrawAll();
+        showToast('Canvas cleared');
+      });
+
+      btnExport.addEventListener('click', () => {
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = canvas.width;
+        exportCanvas.height = canvas.height;
+        const ectx = exportCanvas.getContext('2d');
+        ectx.drawImage(bgCanvas, 0, 0);
+        ectx.drawImage(inkCanvas, 0, 0);
+
+        const link = document.createElement('a');
+        link.download = `honor-pencil-note-${Date.now()}.png`;
+        link.href = exportCanvas.toDataURL('image/png');
+        link.click();
+        showToast('Exported PNG');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redo(); else undo();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          redo();
+        } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+          const k = e.key.toLowerCase();
+          if (k === 'p') { state.tool = 'pen'; syncToolAndColorUI(); }
+          else if (k === 'h') { state.tool = 'highlighter'; syncToolAndColorUI(); }
+          else if (k === 'e') { state.tool = 'eraser'; syncToolAndColorUI(); }
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const onSchemeChange = () => {
+          syncToolAndColorUI();
+          rebuildPaperCache();
+          redrawAll();
+        };
+        if (mq.addEventListener) mq.addEventListener('change', onSchemeChange);
+      }
+
+      // Initialize
+      syncThresholdUI();
+      syncToolAndColorUI();
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>

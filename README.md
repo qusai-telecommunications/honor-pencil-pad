@@ -1,2 +1,16 @@
-# honor-pencil-pad
-Pressure-gated drawing and note pad for the Honor Choice Pencil (eliminates hover ghost strokes)
+# Honor Choice Pencil Pad
+
+A standalone, pressure-gated drawing and note-taking web app built specifically for the **Honor Choice Pencil** (and similar styluses that report non-zero hover pressure such as `~0.16` while hovering and `~0.50+` on nib contact).
+
+## Features
+
+- **Pressure-Threshold Gate (`0.28` default):** Ignores hover input below the threshold and smoothly rescales contact pressure to `0–100%`.
+- **Release Hysteresis (`0.04` default):** Prevents broken/dashed strokes when pressure fluctuates near the boundary (can be set to `0.00` for strict single-threshold mode).
+- **Pen-Only Palm Rejection:** Filters to `pointerType === 'pen'` by default (toggleable in settings).
+- **Live Telemetry & 2-Step Calibration:** Inspect raw vs. normalized pressure in real time or sample your pencil's exact hover and light-touch values to auto-set the threshold.
+- **Anti-Glitch Rendering:** Cached paper layer, `requestAnimationFrame` compositing, velocity-adaptive stroke stabilization to reduce diagonal wobble, and teleport-jump rejection.
+- **Studio Tools:** Variable-width pen, highlighter, eraser, blank/dot/ruled paper, undo/redo, and PNG export.
+
+## Opening on Your Tablet (GitHub Pages)
+
+Enable **GitHub Pages** in your repository **Settings → Pages** (Source: `Deploy from a branch`, Branch: `main`, Folder: `/ (root)`), then open the live URL in Chrome on your Honor tablet and optionally tap **Add to Home screen**.
