@@ -12,6 +12,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
+      color-scheme: light dark;
       --background: #f8fafc;
       --card: #ffffff;
       --border: #e2e8f0;
@@ -31,13 +32,13 @@
       :root {
         --background: #14161a;
         --card: #1c1f26;
-        --border: #2c313c;
+        --border: #2e3440;
         --foreground: #f1f5f9;
         --muted-foreground: #94a3b8;
         --primary: #3b82f6;
         --primary-foreground: #ffffff;
-        --secondary: #262a34;
-        --secondary-foreground: #cbd5e1;
+        --secondary: #262b36;
+        --secondary-foreground: #e2e8f0;
         --link: #60a5fa;
         --success: #22c55e;
         --warning: #f59e0b;
@@ -55,7 +56,72 @@
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
+      background-color: var(--background);
+      color: var(--foreground);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    /* Explicit semantic color classes (avoids Tailwind v3 text-[var(...)] font-size ambiguity) */
+    .surface-bg { background-color: var(--background); }
+    .card-bg { background-color: var(--card); }
+    .secondary-bg { background-color: var(--secondary); }
+    .primary-bg { background-color: var(--primary); color: var(--primary-foreground); }
+    .border-subtle { border-color: var(--border); }
+
+    .text-fg { color: var(--foreground); }
+    .text-muted { color: var(--muted-foreground); }
+    .text-primary-color { color: var(--primary); }
+    .text-secondary-fg { color: var(--secondary-foreground); }
+    .text-link-color { color: var(--link); }
+
+    .btn-surface {
+      background-color: var(--background);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+    }
+    .btn-surface:hover:not(:disabled) {
+      background-color: var(--secondary);
+    }
+
+    .btn-danger-hover {
+      background-color: var(--background);
+      color: var(--muted-foreground);
+      border: 1px solid var(--border);
+    }
+    .btn-danger-hover:hover {
+      background-color: var(--secondary);
+      color: var(--error);
+    }
+
+    .btn-ghost {
+      color: var(--muted-foreground);
+    }
+    .btn-ghost:hover {
+      background-color: var(--secondary);
+      color: var(--foreground);
+    }
+
+    .tool-btn {
+      color: var(--muted-foreground);
+      background-color: transparent;
+    }
+    .tool-btn:hover {
+      color: var(--foreground);
+    }
+    .tool-btn.is-active {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+    }
+
+    .cal-active {
+      outline: 2px solid var(--primary);
+      outline-offset: -1px;
+    }
+
+    select, option {
+      background-color: var(--background);
+      color: var(--foreground);
+      border-color: var(--border);
     }
 
     #draw-canvas {
@@ -64,7 +130,8 @@
       display: block;
     }
 
-    input[type="range"] {
+    input[type="range"],
+    input[type="checkbox"] {
       accent-color: var(--primary);
     }
 
@@ -78,10 +145,12 @@
 
     .hint-card {
       background: color-mix(in srgb, var(--card) 92%, transparent);
+      color: var(--foreground);
+      border: 1px solid var(--border);
     }
 
     .deadzone-tint {
-      background: color-mix(in srgb, var(--warning) 16%, transparent);
+      background: color-mix(in srgb, var(--warning) 18%, transparent);
       border-right: 1.5px dashed var(--warning);
     }
 
@@ -90,14 +159,14 @@
     }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased flex flex-col h-[100dvh] w-full overflow-hidden">
+<body class="surface-bg text-fg antialiased flex flex-col h-[100dvh] w-full overflow-hidden">
 
   <!-- Top Studio Toolbar -->
-  <header class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] px-3 py-2 flex items-center justify-between gap-2 z-20">
+  <header class="shrink-0 card-bg border-b border-subtle px-3 py-2 flex items-center justify-between gap-2 z-20">
     <!-- Left: Brand + Primary Tools -->
     <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
-      <h1 class="hidden md:flex items-center gap-2 text-sm font-semibold tracking-tight pr-2 border-r border-[var(--border)] whitespace-nowrap">
-        <svg class="w-4 h-4 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <h1 class="hidden md:flex items-center gap-2 text-sm font-semibold tracking-tight pr-2 border-r border-subtle whitespace-nowrap text-fg">
+        <svg class="w-4 h-4 text-primary-color" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
           <path d="m15 5 4 4"/>
         </svg>
@@ -105,7 +174,7 @@
       </h1>
 
       <!-- Tool Selector -->
-      <div class="flex items-center bg-[var(--background)] border border-[var(--border)] rounded-lg p-0.5 gap-0.5" role="group" aria-label="Drawing tools">
+      <div class="flex items-center surface-bg border border-subtle rounded-lg p-0.5 gap-0.5" role="group" aria-label="Drawing tools">
         <button id="tool-pen" data-tool="pen" type="button" title="Pressure Pen (P)"
           class="tool-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -134,40 +203,40 @@
         <button type="button" data-color="auto" title="Auto Ink (adapts to paper)"
           class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105"
           style="background: linear-gradient(135deg, #18181b 50%, #f4f4f5 50%);"></button>
-        <button type="button" data-color="#1d4ed8" title="Cobalt Blue"
-          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#1d4ed8;"></button>
-        <button type="button" data-color="#dc2626" title="Crimson Red"
-          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#dc2626;"></button>
-        <button type="button" data-color="#15803d" title="Forest Green"
-          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#15803d;"></button>
-        <button type="button" data-color="#d97706" title="Amber"
-          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#d97706;"></button>
+        <button type="button" data-color="#2563eb" title="Cobalt Blue"
+          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#2563eb;"></button>
+        <button type="button" data-color="#ef4444" title="Crimson Red"
+          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#ef4444;"></button>
+        <button type="button" data-color="#16a34a" title="Forest Green"
+          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#16a34a;"></button>
+        <button type="button" data-color="#f59e0b" title="Amber"
+          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#f59e0b;"></button>
       </div>
 
       <!-- Quick Size Control (desktop) -->
-      <label class="hidden lg:flex items-center gap-2 pl-2 border-l border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+      <label class="hidden lg:flex items-center gap-2 pl-2 border-l border-subtle text-xs text-muted">
         <span>Size</span>
         <input id="quick-size" type="range" min="1.5" max="24" step="0.5" value="4.5" class="w-20" />
-        <span id="quick-size-val" class="font-mono tabular-nums w-8 text-[var(--foreground)]">4.5</span>
+        <span id="quick-size-val" class="font-mono tabular-nums w-8 text-fg">4.5</span>
       </label>
     </div>
 
     <!-- Right: Live Pressure Pill + Actions -->
     <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
       <button id="toggle-pressure-panel" type="button" title="Pressure threshold & calibration"
-        class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] transition-colors text-xs">
-        <span id="status-dot" class="w-2 h-2 rounded-full bg-[var(--muted-foreground)] shrink-0"></span>
+        class="btn-surface flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors text-xs">
+        <span id="status-dot" class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--muted-foreground);"></span>
         <div class="flex items-center gap-1 font-mono tabular-nums">
-          <span class="text-[var(--muted-foreground)] hidden sm:inline">P:</span>
-          <span id="hud-raw-p" class="font-semibold">0.00</span>
-          <span class="text-[var(--muted-foreground)]">/</span>
-          <span id="hud-thresh" class="text-[var(--primary)] font-semibold">0.28</span>
+          <span class="text-muted hidden sm:inline">P:</span>
+          <span id="hud-raw-p" class="font-semibold text-fg">0.00</span>
+          <span class="text-muted">/</span>
+          <span id="hud-thresh" class="text-primary-color font-semibold">0.28</span>
         </div>
-        <div class="hidden sm:block relative w-16 h-2 rounded-full bg-[var(--card)] border border-[var(--border)] overflow-hidden">
-          <div id="hud-bar-fill" class="h-full w-0 bg-[var(--primary)]"></div>
-          <div id="hud-bar-marker" class="absolute top-0 bottom-0 w-0.5 bg-[var(--warning)]" style="left: 28%;"></div>
+        <div class="hidden sm:block relative w-16 h-2 rounded-full card-bg border border-subtle overflow-hidden">
+          <div id="hud-bar-fill" class="h-full w-0" style="background-color: var(--primary);"></div>
+          <div id="hud-bar-marker" class="absolute top-0 bottom-0 w-0.5" style="left: 28%; background-color: var(--warning);"></div>
         </div>
-        <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="w-3.5 h-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
           <circle cx="12" cy="12" r="3"/>
         </svg>
@@ -175,25 +244,25 @@
 
       <div class="flex items-center gap-1">
         <button id="btn-undo" type="button" title="Undo (Ctrl+Z)" disabled
-          class="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] disabled:opacity-40 transition-colors">
+          class="btn-surface p-1.5 rounded-lg disabled:opacity-40 transition-colors">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
           </svg>
         </button>
         <button id="btn-redo" type="button" title="Redo (Ctrl+Y)" disabled
-          class="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] disabled:opacity-40 transition-colors">
+          class="btn-surface p-1.5 rounded-lg disabled:opacity-40 transition-colors">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/>
           </svg>
         </button>
         <button id="btn-clear" type="button" title="Clear Canvas"
-          class="p-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--error)] transition-colors">
+          class="btn-danger-hover p-1.5 rounded-lg transition-colors">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
           </svg>
         </button>
         <button id="btn-export" type="button" title="Export PNG"
-          class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90 transition-opacity flex items-center gap-1.5">
+          class="primary-bg px-2.5 py-1.5 rounded-lg text-xs font-medium hover:opacity-90 transition-opacity flex items-center gap-1.5">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
           </svg>
@@ -209,27 +278,27 @@
 
     <!-- Subtle Empty Hint -->
     <div id="empty-hint" class="pointer-events-none absolute inset-0 flex items-center justify-center p-6 transition-opacity duration-300">
-      <div class="hint-card max-w-sm text-center space-y-2 backdrop-blur-sm border border-[var(--border)] rounded-xl px-5 py-4 shadow-sm">
-        <p class="text-sm font-medium text-[var(--foreground)]">Ready for Honor Choice Pencil</p>
-        <p id="hint-subtext" class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-          Pen-only palm rejection is active. Hover input below <span class="font-mono text-[var(--foreground)]">0.28</span> pressure is ignored; nib contact above <span class="font-mono text-[var(--foreground)]">0.28</span> rescales smoothly to <span class="font-mono text-[var(--foreground)]">0–100%</span>.
+      <div class="hint-card max-w-sm text-center space-y-2 backdrop-blur-sm rounded-xl px-5 py-4 shadow-sm">
+        <p class="text-sm font-medium text-fg">Ready for Honor Choice Pencil</p>
+        <p id="hint-subtext" class="text-xs text-muted leading-relaxed">
+          Pen-only palm rejection is active. Hover input below <span class="font-mono text-fg">0.28</span> pressure is ignored; nib contact above <span class="font-mono text-fg">0.28</span> rescales smoothly to <span class="font-mono text-fg">0–100%</span>.
         </p>
       </div>
     </div>
 
     <!-- Transient Toast -->
-    <div id="toast" class="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] shadow-md text-xs text-[var(--foreground)] opacity-0 transition-opacity duration-200 z-30"></div>
+    <div id="toast" class="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg card-bg border border-subtle shadow-md text-xs text-fg opacity-0 transition-opacity duration-200 z-30"></div>
 
     <!-- Pressure & Calibration Drawer -->
     <aside id="pressure-drawer" aria-label="Pressure Gate & Settings"
-      class="hidden absolute top-3 right-3 bottom-3 w-[calc(100%-1.5rem)] max-w-xs sm:max-w-sm bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-lg flex-col overflow-hidden z-30">
-      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between shrink-0">
+      class="hidden absolute top-3 right-3 bottom-3 w-[calc(100%-1.5rem)] max-w-xs sm:max-w-sm card-bg text-fg border border-subtle rounded-xl shadow-lg flex-col overflow-hidden z-30">
+      <div class="px-4 py-3 border-b border-subtle flex items-center justify-between shrink-0">
         <div>
-          <h2 class="text-sm font-semibold">Pressure Gate &amp; Calibration</h2>
-          <p class="text-xs text-[var(--muted-foreground)]">Hover rejection &amp; glitch smoothing</p>
+          <h2 class="text-sm font-semibold text-fg">Pressure Gate &amp; Calibration</h2>
+          <p class="text-xs text-muted">Hover rejection &amp; glitch smoothing</p>
         </div>
         <button id="close-drawer" type="button" aria-label="Close panel"
-          class="p-1 rounded-md hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+          class="btn-ghost p-1 rounded-md transition-colors">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
           </svg>
@@ -240,139 +309,139 @@
         <!-- Live Telemetry Meter -->
         <section class="space-y-2">
           <div class="flex items-center justify-between">
-            <span class="font-medium text-[var(--foreground)]">Live Stylus Signal</span>
-            <span id="panel-state-badge" class="px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)]">Idle</span>
+            <span class="font-medium text-fg">Live Stylus Signal</span>
+            <span id="panel-state-badge" class="secondary-bg text-secondary-fg px-2 py-0.5 rounded-full text-xs font-medium">Idle</span>
           </div>
 
-          <div class="flex items-center justify-between font-mono text-xs tabular-nums text-[var(--muted-foreground)]">
+          <div class="flex items-center justify-between font-mono text-xs tabular-nums text-muted">
             <span id="meter-raw-label">Raw: 0.000</span>
             <span id="meter-norm-label">Norm: 0.000</span>
           </div>
 
-          <div class="relative h-3.5 rounded-full bg-[var(--background)] border border-[var(--border)] overflow-hidden">
+          <div class="relative h-3.5 rounded-full surface-bg border border-subtle overflow-hidden">
             <div id="meter-deadzone" class="deadzone-tint absolute inset-y-0 left-0" style="width: 28%;"></div>
             <div id="meter-release-line" class="release-line absolute inset-y-0 w-px" style="left: 24%;"></div>
-            <div id="meter-fill" class="absolute inset-y-0 left-0 w-0 bg-[var(--primary)]"></div>
+            <div id="meter-fill" class="absolute inset-y-0 left-0 w-0" style="background-color: var(--primary);"></div>
           </div>
 
           <div class="grid grid-cols-3 gap-2 pt-0.5 text-center font-mono tabular-nums">
-            <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg py-1.5 px-2">
-              <div class="text-[var(--muted-foreground)]">Type</div>
-              <div id="tel-type" class="font-semibold text-[var(--foreground)]">—</div>
+            <div class="surface-bg border border-subtle rounded-lg py-1.5 px-2">
+              <div class="text-muted">Type</div>
+              <div id="tel-type" class="font-semibold text-fg">—</div>
             </div>
-            <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg py-1.5 px-2">
-              <div class="text-[var(--muted-foreground)]">Peak Hover</div>
-              <div id="tel-peak-hover" class="font-semibold text-[var(--foreground)]">—</div>
+            <div class="surface-bg border border-subtle rounded-lg py-1.5 px-2">
+              <div class="text-muted">Peak Hover</div>
+              <div id="tel-peak-hover" class="font-semibold text-fg">—</div>
             </div>
-            <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg py-1.5 px-2">
-              <div class="text-[var(--muted-foreground)]">Coalesced</div>
-              <div id="tel-coalesced" class="font-semibold text-[var(--foreground)]">0</div>
+            <div class="surface-bg border border-subtle rounded-lg py-1.5 px-2">
+              <div class="text-muted">Coalesced</div>
+              <div id="tel-coalesced" class="font-semibold text-fg">0</div>
             </div>
           </div>
         </section>
 
         <!-- Pressure Threshold & Glitch Reduction Controls -->
-        <section class="space-y-3 pt-3 border-t border-[var(--border)]">
+        <section class="space-y-3 pt-3 border-t border-subtle">
           <div class="flex items-center justify-between">
-            <span class="font-medium text-[var(--foreground)]">Threshold &amp; Anti-Glitch</span>
-            <button id="btn-reset-honor" type="button" class="text-[var(--link)] hover:underline font-medium">Honor Default (0.28)</button>
+            <span class="font-medium text-fg">Threshold &amp; Anti-Glitch</span>
+            <button id="btn-reset-honor" type="button" class="text-link-color hover:underline font-medium">Honor Default (0.28)</button>
           </div>
 
           <div class="space-y-1">
             <div class="flex justify-between">
-              <label for="slider-threshold" class="text-[var(--muted-foreground)]">Start Threshold</label>
-              <span id="val-threshold" class="font-mono tabular-nums font-semibold">0.28</span>
+              <label for="slider-threshold" class="text-muted">Start Threshold</label>
+              <span id="val-threshold" class="font-mono tabular-nums font-semibold text-fg">0.28</span>
             </div>
             <input id="slider-threshold" type="range" min="0.00" max="0.80" step="0.01" value="0.28" class="w-full" />
-            <p class="text-[var(--muted-foreground)]">Pressures below this value are treated as hover and ignored.</p>
+            <p class="text-muted">Pressures below this value are treated as hover and ignored.</p>
           </div>
 
           <div class="space-y-1">
             <div class="flex justify-between">
-              <label for="slider-hysteresis" class="text-[var(--muted-foreground)]">Release Hysteresis</label>
-              <span id="val-hysteresis" class="font-mono tabular-nums font-semibold">0.04</span>
+              <label for="slider-hysteresis" class="text-muted">Release Hysteresis</label>
+              <span id="val-hysteresis" class="font-mono tabular-nums font-semibold text-fg">0.04</span>
             </div>
             <input id="slider-hysteresis" type="range" min="0.00" max="0.15" step="0.01" value="0.04" class="w-full" />
-            <p class="text-[var(--muted-foreground)]">Ends stroke at <span id="val-release-at" class="font-mono text-[var(--foreground)]">0.24</span> to prevent dashed breaks. Set to 0.00 for strict single-threshold mode.</p>
+            <p class="text-muted">Ends stroke at <span id="val-release-at" class="font-mono text-fg">0.24</span> to prevent dashed breaks. Set to 0.00 for strict single-threshold mode.</p>
           </div>
 
           <div class="space-y-1">
             <div class="flex justify-between">
-              <label for="slider-stabilizer" class="text-[var(--muted-foreground)]">Stroke Stabilization</label>
-              <span id="val-stabilizer" class="font-mono tabular-nums font-semibold">4 / 10</span>
+              <label for="slider-stabilizer" class="text-muted">Stroke Stabilization</label>
+              <span id="val-stabilizer" class="font-mono tabular-nums font-semibold text-fg">4 / 10</span>
             </div>
             <input id="slider-stabilizer" type="range" min="0" max="10" step="1" value="4" class="w-full" />
-            <p class="text-[var(--muted-foreground)]">Smooths diagonal digitizer wobble and jitter without slowing fast handwriting.</p>
+            <p class="text-muted">Smooths diagonal digitizer wobble and jitter without slowing fast handwriting.</p>
           </div>
 
           <label class="flex items-center justify-between gap-3 pt-1 cursor-pointer">
             <div>
-              <div class="font-medium text-[var(--foreground)]">Pen-Only Palm Rejection</div>
-              <div class="text-[var(--muted-foreground)]">Ignore touch/palm &amp; mouse (<code class="font-mono">pointerType === 'pen'</code>)</div>
+              <div class="font-medium text-fg">Pen-Only Palm Rejection</div>
+              <div class="text-muted">Ignore touch/palm &amp; mouse (<code class="font-mono text-fg">pointerType === 'pen'</code>)</div>
             </div>
-            <input id="chk-pen-only" type="checkbox" checked class="w-4 h-4 accent-[var(--primary)] shrink-0" />
+            <input id="chk-pen-only" type="checkbox" checked class="w-4 h-4 shrink-0" />
           </label>
         </section>
 
         <!-- 2-Step Guided Calibration -->
-        <section class="space-y-2.5 pt-3 border-t border-[var(--border)]">
+        <section class="space-y-2.5 pt-3 border-t border-subtle">
           <div class="flex items-center justify-between">
-            <span class="font-medium text-[var(--foreground)]">Auto-Calibrate Pencil</span>
-            <span id="cal-status" class="text-[var(--muted-foreground)]">Optional</span>
+            <span class="font-medium text-fg">Auto-Calibrate Pencil</span>
+            <span id="cal-status" class="text-muted">Optional</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <button id="btn-cal-hover" type="button"
-              class="px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-left transition-colors">
-              <div class="font-medium text-[var(--foreground)]">1. Sample Hover</div>
-              <div id="cal-hover-val" class="font-mono text-[var(--muted-foreground)] mt-0.5">Not measured</div>
+              class="btn-surface px-2.5 py-2 rounded-lg text-left transition-colors">
+              <div class="font-medium text-fg">1. Sample Hover</div>
+              <div id="cal-hover-val" class="font-mono text-muted mt-0.5">Not measured</div>
             </button>
             <button id="btn-cal-touch" type="button"
-              class="px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-left transition-colors">
-              <div class="font-medium text-[var(--foreground)]">2. Sample Touch</div>
-              <div id="cal-touch-val" class="font-mono text-[var(--muted-foreground)] mt-0.5">Not measured</div>
+              class="btn-surface px-2.5 py-2 rounded-lg text-left transition-colors">
+              <div class="font-medium text-fg">2. Sample Touch</div>
+              <div id="cal-touch-val" class="font-mono text-muted mt-0.5">Not measured</div>
             </button>
           </div>
           <button id="btn-cal-apply" type="button" disabled
-            class="w-full py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium disabled:opacity-40 transition-opacity">
+            class="primary-bg w-full py-1.5 rounded-lg font-medium disabled:opacity-40 transition-opacity">
             Apply Calibrated Threshold
           </button>
         </section>
 
         <!-- Brush & Paper Controls -->
-        <section class="space-y-3 pt-3 border-t border-[var(--border)]">
-          <span class="font-medium text-[var(--foreground)] block">Ink &amp; Paper</span>
+        <section class="space-y-3 pt-3 border-t border-subtle">
+          <span class="font-medium text-fg block">Ink &amp; Paper</span>
 
           <div class="flex sm:hidden items-center justify-between gap-2">
-            <span class="text-[var(--muted-foreground)]">Color</span>
+            <span class="text-muted">Color</span>
             <div class="flex items-center gap-2" id="mobile-color-swatches">
               <button type="button" data-color="auto" class="swatch-btn w-6 h-6 rounded-full border-2" style="background: linear-gradient(135deg, #18181b 50%, #f4f4f5 50%);"></button>
-              <button type="button" data-color="#1d4ed8" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#1d4ed8;"></button>
-              <button type="button" data-color="#dc2626" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#dc2626;"></button>
-              <button type="button" data-color="#15803d" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#15803d;"></button>
-              <button type="button" data-color="#d97706" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#d97706;"></button>
+              <button type="button" data-color="#2563eb" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#2563eb;"></button>
+              <button type="button" data-color="#ef4444" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#ef4444;"></button>
+              <button type="button" data-color="#16a34a" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#16a34a;"></button>
+              <button type="button" data-color="#f59e0b" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#f59e0b;"></button>
             </div>
           </div>
 
           <div class="space-y-1">
             <div class="flex justify-between">
-              <label for="panel-size" class="text-[var(--muted-foreground)]">Stroke Width</label>
-              <span id="panel-size-val" class="font-mono tabular-nums font-semibold">4.5 px</span>
+              <label for="panel-size" class="text-muted">Stroke Width</label>
+              <span id="panel-size-val" class="font-mono tabular-nums font-semibold text-fg">4.5 px</span>
             </div>
             <input id="panel-size" type="range" min="1.5" max="24" step="0.5" value="4.5" class="w-full" />
           </div>
 
           <div class="space-y-1">
             <div class="flex justify-between">
-              <label for="slider-min-width" class="text-[var(--muted-foreground)]">Min Light-Touch Ratio</label>
-              <span id="val-min-width" class="font-mono tabular-nums font-semibold">25%</span>
+              <label for="slider-min-width" class="text-muted">Min Light-Touch Ratio</label>
+              <span id="val-min-width" class="font-mono tabular-nums font-semibold text-fg">25%</span>
             </div>
             <input id="slider-min-width" type="range" min="0.05" max="0.80" step="0.05" value="0.25" class="w-full" />
           </div>
 
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label for="select-paper-theme" class="block text-[var(--muted-foreground)] mb-1">Paper Tone</label>
-              <select id="select-paper-theme" class="w-full px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <label for="select-paper-theme" class="block text-muted mb-1">Paper Tone</label>
+              <select id="select-paper-theme" class="w-full px-2 py-1.5 rounded-lg border border-subtle">
                 <option value="auto">Match System Theme</option>
                 <option value="white">Crisp White</option>
                 <option value="cream">Warm Cream</option>
@@ -380,8 +449,8 @@
               </select>
             </div>
             <div>
-              <label for="select-paper-guide" class="block text-[var(--muted-foreground)] mb-1">Guide Pattern</label>
-              <select id="select-paper-guide" class="w-full px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <label for="select-paper-guide" class="block text-muted mb-1">Guide Pattern</label>
+              <select id="select-paper-guide" class="w-full px-2 py-1.5 rounded-lg border border-subtle">
                 <option value="blank">Blank</option>
                 <option value="dots" selected>Dot Grid</option>
                 <option value="ruled">Ruled Lines</option>
@@ -433,14 +502,11 @@
       let activePointerId = null;
       let lastPointTime = 0;
 
-      // Telemetry & Calibration state
       let peakHoverSeen = 0;
       let calMode = null;
       let calHoverPeak = null;
       let calTouchSamples = [];
       let lastPalmToastAt = 0;
-
-      // rAF batching for flicker-free compositing
       let compositeScheduled = false;
 
       // ============================================================
@@ -911,30 +977,30 @@
         const primary = getCssVar('--primary', '#2563eb');
         const success = getCssVar('--success', '#16a34a');
         const warning = getCssVar('--warning', '#d97706');
-        const muted = getCssVar('--muted-foreground', '#6b7280');
+        const muted = getCssVar('--muted-foreground', '#64748b');
 
         if (status === 'drawing') {
-          statusDot.style.background = success;
-          hudBarFill.style.background = success;
-          meterFill.style.background = success;
+          statusDot.style.backgroundColor = success;
+          hudBarFill.style.backgroundColor = success;
+          meterFill.style.backgroundColor = success;
           panelStateBadge.textContent = 'Drawing';
           panelStateBadge.style.color = success;
         } else if (status === 'hover') {
-          statusDot.style.background = warning;
-          hudBarFill.style.background = warning;
-          meterFill.style.background = warning;
+          statusDot.style.backgroundColor = warning;
+          hudBarFill.style.backgroundColor = warning;
+          meterFill.style.backgroundColor = warning;
           panelStateBadge.textContent = 'Hover (Ignored)';
           panelStateBadge.style.color = warning;
         } else if (status === 'rejected') {
-          statusDot.style.background = muted;
+          statusDot.style.backgroundColor = muted;
           panelStateBadge.textContent = 'Palm Ignored';
           panelStateBadge.style.color = muted;
         } else {
-          statusDot.style.background = muted;
-          hudBarFill.style.background = primary;
-          meterFill.style.background = primary;
+          statusDot.style.backgroundColor = muted;
+          hudBarFill.style.backgroundColor = primary;
+          meterFill.style.backgroundColor = primary;
           panelStateBadge.textContent = 'Idle';
-          panelStateBadge.style.color = muted;
+          panelStateBadge.style.color = getCssVar('--secondary-foreground', '#cbd5e1');
         }
       }
 
@@ -1114,21 +1180,20 @@
         chkPenOnly.checked = state.penOnly;
 
         hintSubtext.innerHTML = state.penOnly
-          ? `Pen-only palm rejection is active. Hover input below <span class="font-mono text-[var(--foreground)]">${t.toFixed(2)}</span> pressure is ignored; nib contact rescales smoothly to <span class="font-mono text-[var(--foreground)]">0–100%</span>.`
-          : `Pen, touch &amp; mouse active. Pen pressure below <span class="font-mono text-[var(--foreground)]">${t.toFixed(2)}</span> is ignored; nib contact rescales smoothly to <span class="font-mono text-[var(--foreground)]">0–100%</span>.`;
+          ? `Pen-only palm rejection is active. Hover input below <span class="font-mono text-fg">${t.toFixed(2)}</span> pressure is ignored; nib contact rescales smoothly to <span class="font-mono text-fg">0–100%</span>.`
+          : `Pen, touch &amp; mouse active. Pen pressure below <span class="font-mono text-fg">${t.toFixed(2)}</span> is ignored; nib contact rescales smoothly to <span class="font-mono text-fg">0–100%</span>.`;
       }
 
       function syncToolAndColorUI() {
         toolBtns.forEach((btn) => {
-          const active = btn.dataset.tool === state.tool;
-          btn.classList.toggle('bg-[var(--primary)]', active);
-          btn.classList.toggle('text-[var(--primary-foreground)]', active);
-          btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+          btn.classList.toggle('is-active', btn.dataset.tool === state.tool);
         });
 
+        const borderColor = getCssVar('--border', '#475569');
+        const primaryColor = getCssVar('--primary', '#3b82f6');
         swatchBtns.forEach((btn) => {
           const active = btn.dataset.color === state.color;
-          btn.style.borderColor = active ? getCssVar('--primary', '#2563eb') : 'transparent';
+          btn.style.borderColor = active ? primaryColor : borderColor;
           btn.style.transform = active ? 'scale(1.12)' : '';
         });
 
@@ -1150,8 +1215,8 @@
 
       function stopCalibration() {
         calMode = null;
-        btnCalHover.classList.remove('ring-2', 'ring-[var(--primary)]');
-        btnCalTouch.classList.remove('ring-2', 'ring-[var(--primary)]');
+        btnCalHover.classList.remove('cal-active');
+        btnCalTouch.classList.remove('cal-active');
         calStatus.textContent = 'Ready';
       }
 
@@ -1260,7 +1325,7 @@
         calHoverPeak = 0;
         calHoverVal.textContent = 'Hover over canvas...';
         calStatus.textContent = 'Sampling hover';
-        btnCalHover.classList.add('ring-2', 'ring-[var(--primary)]');
+        btnCalHover.classList.add('cal-active');
         showToast('Hover your pencil over the canvas without touching, then tap Step 2');
       });
 
@@ -1271,7 +1336,7 @@
         calTouchSamples = [];
         calTouchVal.textContent = 'Touch canvas lightly...';
         calStatus.textContent = 'Sampling touch';
-        btnCalTouch.classList.add('ring-2', 'ring-[var(--primary)]');
+        btnCalTouch.classList.add('cal-active');
         showToast('Lightly touch the canvas with your pencil nib, then click Apply');
       });
 
