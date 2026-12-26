@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)" />
-  <title>Honor Choice Pencil Pad — Pressure-Gated Canvas</title>
-  <meta name="description" content="Pressure-threshold drawing and note pad designed to eliminate hover ghost strokes and visual glitches on the Honor Choice Pencil." />
+  <title>Honor Choice Pencil Pad — Multi-Page Pressure-Gated Canvas</title>
+  <meta name="description" content="Multi-page pressure-threshold drawing and note pad designed to eliminate hover ghost strokes and visual glitches on the Honor Choice Pencil." />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -61,7 +61,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     }
 
-    /* Explicit semantic color classes (avoids Tailwind v3 text-[var(...)] font-size ambiguity) */
+    /* Explicit semantic color classes (avoids Tailwind v3 arbitrary var() ambiguity) */
     .surface-bg { background-color: var(--background); }
     .card-bg { background-color: var(--card); }
     .secondary-bg { background-color: var(--secondary); }
@@ -88,7 +88,7 @@
       color: var(--muted-foreground);
       border: 1px solid var(--border);
     }
-    .btn-danger-hover:hover {
+    .btn-danger-hover:hover:not(:disabled) {
       background-color: var(--secondary);
       color: var(--error);
     }
@@ -96,7 +96,7 @@
     .btn-ghost {
       color: var(--muted-foreground);
     }
-    .btn-ghost:hover {
+    .btn-ghost:hover:not(:disabled) {
       background-color: var(--secondary);
       color: var(--foreground);
     }
@@ -118,6 +118,15 @@
       outline-offset: -1px;
     }
 
+    .page-card {
+      background-color: var(--background);
+      border: 1.5px solid var(--border);
+      color: var(--foreground);
+    }
+    .page-card.is-current {
+      border-color: var(--primary);
+    }
+
     select, option {
       background-color: var(--background);
       color: var(--foreground);
@@ -137,6 +146,7 @@
 
     .drawer-scroll::-webkit-scrollbar {
       width: 6px;
+      height: 6px;
     }
     .drawer-scroll::-webkit-scrollbar-thumb {
       background: var(--border);
@@ -145,6 +155,12 @@
 
     .hint-card {
       background: color-mix(in srgb, var(--card) 92%, transparent);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+    }
+
+    .page-pill {
+      background: color-mix(in srgb, var(--card) 94%, transparent);
       color: var(--foreground);
       border: 1px solid var(--border);
     }
@@ -255,13 +271,13 @@
             <path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/>
           </svg>
         </button>
-        <button id="btn-clear" type="button" title="Clear Canvas"
+        <button id="btn-clear" type="button" title="Clear Current Page"
           class="btn-danger-hover p-1.5 rounded-lg transition-colors">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
           </svg>
         </button>
-        <button id="btn-export" type="button" title="Export PNG"
+        <button id="btn-export" type="button" title="Export Current Page as PNG"
           class="primary-bg px-2.5 py-1.5 rounded-lg text-xs font-medium hover:opacity-90 transition-opacity flex items-center gap-1.5">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
@@ -277,17 +293,83 @@
     <canvas id="draw-canvas" class="w-full h-full"></canvas>
 
     <!-- Subtle Empty Hint -->
-    <div id="empty-hint" class="pointer-events-none absolute inset-0 flex items-center justify-center p-6 transition-opacity duration-300">
+    <div id="empty-hint" class="pointer-events-none absolute inset-0 flex items-center justify-center p-6 pb-16 transition-opacity duration-300">
       <div class="hint-card max-w-sm text-center space-y-2 backdrop-blur-sm rounded-xl px-5 py-4 shadow-sm">
-        <p class="text-sm font-medium text-fg">Ready for Honor Choice Pencil</p>
+        <p id="hint-title" class="text-sm font-medium text-fg">Ready for Honor Choice Pencil</p>
         <p id="hint-subtext" class="text-xs text-muted leading-relaxed">
           Pen-only palm rejection is active. Hover input below <span class="font-mono text-fg">0.28</span> pressure is ignored; nib contact above <span class="font-mono text-fg">0.28</span> rescales smoothly to <span class="font-mono text-fg">0–100%</span>.
         </p>
       </div>
     </div>
 
-    <!-- Transient Toast -->
-    <div id="toast" class="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg card-bg border border-subtle shadow-md text-xs text-fg opacity-0 transition-opacity duration-200 z-30"></div>
+    <!-- Floating Bottom Page Bar -->
+    <nav aria-label="Notebook pages" class="pointer-events-none absolute bottom-3 inset-x-0 flex justify-center px-3 z-20">
+      <div class="pointer-events-auto page-pill backdrop-blur-md rounded-full shadow-md px-1.5 py-1 flex items-center gap-1 text-xs">
+        <button id="btn-prev-page" type="button" title="Previous Page (PageUp)" disabled
+          class="btn-ghost p-1.5 rounded-full disabled:opacity-35 transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </button>
+
+        <button id="btn-pages-overview" type="button" title="View all pages"
+          class="btn-ghost px-2.5 py-1 rounded-full font-mono tabular-nums font-medium text-fg flex items-center gap-1.5 transition-colors">
+          <svg class="w-3.5 h-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          <span id="page-indicator">Page 1 / 1</span>
+        </button>
+
+        <button id="btn-next-page" type="button" title="Next Page (PageDown)" disabled
+          class="btn-ghost p-1.5 rounded-full disabled:opacity-35 transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+
+        <div class="w-px h-4 mx-0.5" style="background-color: var(--border);"></div>
+
+        <button id="btn-add-page" type="button" title="Add New Page (Alt+N)"
+          class="primary-bg px-2.5 py-1 rounded-full font-medium hover:opacity-90 transition-opacity flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <span>New</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Pages Overview Popover -->
+    <section id="pages-popover" aria-label="Pages overview"
+      class="hidden absolute bottom-16 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-lg max-h-[60vh] card-bg text-fg border border-subtle rounded-xl shadow-xl flex-col overflow-hidden z-30">
+      <div class="px-4 py-2.5 border-b border-subtle flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h2 class="text-sm font-semibold text-fg">Pages</h2>
+          <p id="pages-summary" class="text-xs text-muted">1 page · Auto-saved locally</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-export-all" type="button" title="Export all pages as one vertical PNG"
+            class="btn-surface px-2.5 py-1 rounded-lg text-xs font-medium transition-colors">
+            Export All PNG
+          </button>
+          <button id="btn-add-page-modal" type="button"
+            class="primary-bg px-2.5 py-1 rounded-lg text-xs font-medium hover:opacity-90 transition-opacity">
+            + Page
+          </button>
+          <button id="close-pages-popover" type="button" aria-label="Close pages"
+            class="btn-ghost p-1 rounded-md transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="pages-grid" class="drawer-scroll flex-1 overflow-y-auto p-3 grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+    </section>
+
+    <!-- Transient Toast (above floating page bar) -->
+    <div id="toast" class="pointer-events-none fixed bottom-16 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg card-bg border border-subtle shadow-md text-xs text-fg opacity-0 transition-opacity duration-200 z-40"></div>
 
     <!-- Pressure & Calibration Drawer -->
     <aside id="pressure-drawer" aria-label="Pressure Gate & Settings"
@@ -465,9 +547,10 @@
   <script>
     (() => {
       // ============================================================
-      // 1. State & Persisted Settings
+      // 1. State, Notebook Pages & Persistence
       // ============================================================
-      const STORAGE_KEY = 'honor_pencil_pad_settings_v2';
+      const SETTINGS_KEY = 'honor_pencil_pad_settings_v2';
+      const NOTEBOOK_KEY = 'honor_pencil_pad_notebook_v1';
 
       const state = {
         threshold: 0.28,       // Safely between 0.16 (hover) and 0.50 (touch)
@@ -483,20 +566,101 @@
       };
 
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        if (saved && typeof saved === 'object') {
-          Object.assign(state, saved);
-        }
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+        if (saved && typeof saved === 'object') Object.assign(state, saved);
       } catch (_) {}
 
       function saveSettings() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(state));
         } catch (_) {}
       }
 
-      let strokes = [];
-      let redoStack = [];
+      function createEmptyPage() {
+        return {
+          id: `pg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          strokes: [],
+          redoStack: [],
+          clearedBackup: null,
+        };
+      }
+
+      let pages = [createEmptyPage()];
+      let currentPageIndex = 0;
+
+      function currentPage() {
+        return pages[currentPageIndex];
+      }
+
+      const TOOL_TO_CODE = { pen: 'p', highlighter: 'h', eraser: 'e' };
+      const CODE_TO_TOOL = { p: 'pen', h: 'highlighter', e: 'eraser' };
+
+      function serializeStroke(s) {
+        return {
+          t: TOOL_TO_CODE[s.tool] || 'p',
+          c: s.color,
+          s: s.baseSize,
+          m: s.minWidthRatio,
+          pts: s.points.map((pt) => [
+            Math.round(pt.x * 10) / 10,
+            Math.round(pt.y * 10) / 10,
+            Math.round(pt.p * 1000) / 1000,
+          ]),
+        };
+      }
+
+      function deserializeStroke(raw) {
+        return {
+          tool: CODE_TO_TOOL[raw.t] || 'pen',
+          color: raw.c || 'auto',
+          baseSize: typeof raw.s === 'number' ? raw.s : 4.5,
+          minWidthRatio: typeof raw.m === 'number' ? raw.m : 0.25,
+          points: Array.isArray(raw.pts)
+            ? raw.pts.map((p) => ({ x: p[0], y: p[1], p: p[2] }))
+            : [],
+        };
+      }
+
+      function loadNotebook() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(NOTEBOOK_KEY) || 'null');
+          if (raw && Array.isArray(raw.pages) && raw.pages.length > 0) {
+            pages = raw.pages.map((pg) => ({
+              id: pg.id || createEmptyPage().id,
+              strokes: Array.isArray(pg.strokes) ? pg.strokes.map(deserializeStroke) : [],
+              redoStack: [],
+              clearedBackup: null,
+            }));
+            currentPageIndex = Math.max(0, Math.min(raw.currentPageIndex || 0, pages.length - 1));
+          }
+        } catch (_) {}
+      }
+
+      let saveNotebookTimer = null;
+      let quotaWarned = false;
+      function saveNotebookSoon() {
+        clearTimeout(saveNotebookTimer);
+        saveNotebookTimer = setTimeout(() => {
+          try {
+            const payload = {
+              currentPageIndex,
+              pages: pages.map((pg) => ({
+                id: pg.id,
+                strokes: pg.strokes.map(serializeStroke),
+              })),
+            };
+            localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(payload));
+          } catch (_) {
+            if (!quotaWarned) {
+              quotaWarned = true;
+              showToast('Browser storage full — export PNGs to keep backups');
+            }
+          }
+        }, 250);
+      }
+
+      loadNotebook();
+
       let currentStroke = null;
       let isDrawing = false;
       let activePointerId = null;
@@ -521,12 +685,26 @@
       const inkCtx = inkCanvas.getContext('2d');
 
       const emptyHint = document.getElementById('empty-hint');
+      const hintTitle = document.getElementById('hint-title');
       const hintSubtext = document.getElementById('hint-subtext');
       const toastEl = document.getElementById('toast');
 
       const drawer = document.getElementById('pressure-drawer');
       const btnToggleDrawer = document.getElementById('toggle-pressure-panel');
       const btnCloseDrawer = document.getElementById('close-drawer');
+
+      const btnPrevPage = document.getElementById('btn-prev-page');
+      const btnNextPage = document.getElementById('btn-next-page');
+      const btnAddPage = document.getElementById('btn-add-page');
+      const btnPagesOverview = document.getElementById('btn-pages-overview');
+      const pageIndicator = document.getElementById('page-indicator');
+
+      const pagesPopover = document.getElementById('pages-popover');
+      const pagesSummary = document.getElementById('pages-summary');
+      const pagesGrid = document.getElementById('pages-grid');
+      const btnClosePages = document.getElementById('close-pages-popover');
+      const btnAddPageModal = document.getElementById('btn-add-page-modal');
+      const btnExportAll = document.getElementById('btn-export-all');
 
       const statusDot = document.getElementById('status-dot');
       const hudRawP = document.getElementById('hud-raw-p');
@@ -622,34 +800,37 @@
       let viewHeight = 0;
       let dpr = 1;
 
-      function rebuildPaperCache() {
-        const palette = getPaperPalette();
-        bgCtx.save();
-        bgCtx.fillStyle = palette.bg;
-        bgCtx.fillRect(0, 0, viewWidth, viewHeight);
+      function drawPaperOnto(targetCtx, w, h, palette) {
+        targetCtx.save();
+        targetCtx.fillStyle = palette.bg;
+        targetCtx.fillRect(0, 0, w, h);
 
         if (state.paperGuide === 'dots') {
           const spacing = 26;
-          bgCtx.fillStyle = palette.guide;
-          for (let y = spacing; y < viewHeight; y += spacing) {
-            for (let x = spacing; x < viewWidth; x += spacing) {
-              bgCtx.beginPath();
-              bgCtx.arc(x, y, 1.05, 0, Math.PI * 2);
-              bgCtx.fill();
+          targetCtx.fillStyle = palette.guide;
+          for (let y = spacing; y < h; y += spacing) {
+            for (let x = spacing; x < w; x += spacing) {
+              targetCtx.beginPath();
+              targetCtx.arc(x, y, 1.05, 0, Math.PI * 2);
+              targetCtx.fill();
             }
           }
         } else if (state.paperGuide === 'ruled') {
           const spacing = 32;
-          bgCtx.strokeStyle = palette.guide;
-          bgCtx.lineWidth = 1;
-          bgCtx.beginPath();
-          for (let y = spacing; y < viewHeight; y += spacing) {
-            bgCtx.moveTo(0, y + 0.5);
-            bgCtx.lineTo(viewWidth, y + 0.5);
+          targetCtx.strokeStyle = palette.guide;
+          targetCtx.lineWidth = 1;
+          targetCtx.beginPath();
+          for (let y = spacing; y < h; y += spacing) {
+            targetCtx.moveTo(0, y + 0.5);
+            targetCtx.lineTo(w, y + 0.5);
           }
-          bgCtx.stroke();
+          targetCtx.stroke();
         }
-        bgCtx.restore();
+        targetCtx.restore();
+      }
+
+      function rebuildPaperCache() {
+        drawPaperOnto(bgCtx, viewWidth, viewHeight, getPaperPalette());
       }
 
       function resizeCanvas() {
@@ -677,12 +858,8 @@
       }
 
       function computeWidth(stroke, normP) {
-        if (stroke.tool === 'highlighter') {
-          return stroke.baseSize * 3.4;
-        }
-        if (stroke.tool === 'eraser') {
-          return Math.max(8, stroke.baseSize * 2.4 * (0.5 + 0.7 * normP));
-        }
+        if (stroke.tool === 'highlighter') return stroke.baseSize * 3.4;
+        if (stroke.tool === 'eraser') return Math.max(8, stroke.baseSize * 2.4 * (0.5 + 0.7 * normP));
         const ratio = stroke.minWidthRatio + (1 - stroke.minWidthRatio) * Math.pow(normP, 0.85);
         return Math.max(0.75, stroke.baseSize * 1.9 * ratio);
       }
@@ -823,8 +1000,9 @@
 
       function redrawAll() {
         const palette = getPaperPalette();
+        const page = currentPage();
         inkCtx.clearRect(0, 0, viewWidth, viewHeight);
-        for (const s of strokes) {
+        for (const s of page.strokes) {
           renderFullStroke(inkCtx, s, palette);
         }
         if (currentStroke && currentStroke.tool !== 'highlighter') {
@@ -833,13 +1011,16 @@
         compositeNow();
         updateEmptyHint();
         updateUndoRedoButtons();
+        syncPagesUI();
       }
 
       // ============================================================
       // 5. Stroke Lifecycle with Adaptive Stabilization & Entry Ramp
       // ============================================================
       function startStroke(x, y, normP, nowMs) {
-        redoStack = [];
+        const page = currentPage();
+        page.redoStack = [];
+        page.clearedBackup = null;
         lastPointTime = nowMs || performance.now();
         const entryP = normP * 0.65;
         currentStroke = {
@@ -938,10 +1119,12 @@
           );
         }
 
-        strokes.push(finished);
-        if (strokes.length > 200) strokes.shift();
+        const page = currentPage();
+        page.strokes.push(finished);
+        if (page.strokes.length > 300) page.strokes.shift();
         scheduleComposite();
         updateUndoRedoButtons();
+        saveNotebookSoon();
       }
 
       // ============================================================
@@ -1115,6 +1298,7 @@
 
       canvas.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        if (!pagesPopover.classList.contains('hidden')) setPagesPopoverOpen(false);
         processPointerEvent(e, true);
       });
 
@@ -1137,7 +1321,186 @@
       canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
       // ============================================================
-      // 7. UI Synchronization & Controls
+      // 7. Multi-Page Management & Thumbnail Overview
+      // ============================================================
+      function goToPage(index) {
+        const target = Math.max(0, Math.min(index, pages.length - 1));
+        if (target === currentPageIndex) return;
+        finishPointer();
+        currentPageIndex = target;
+        saveNotebookSoon();
+        redrawAll();
+        if (!pagesPopover.classList.contains('hidden')) renderPagesGrid();
+      }
+
+      function addNewPage(insertAfterCurrent = true) {
+        finishPointer();
+        const newPg = createEmptyPage();
+        const insertIdx = insertAfterCurrent ? currentPageIndex + 1 : pages.length;
+        pages.splice(insertIdx, 0, newPg);
+        currentPageIndex = insertIdx;
+        saveNotebookSoon();
+        redrawAll();
+        if (!pagesPopover.classList.contains('hidden')) renderPagesGrid();
+        showToast(`Page ${currentPageIndex + 1} added`);
+      }
+
+      function duplicatePage(idx) {
+        finishPointer();
+        const src = pages[idx];
+        const copy = createEmptyPage();
+        copy.strokes = src.strokes.map((s) => ({
+          ...s,
+          points: s.points.map((pt) => ({ ...pt })),
+        }));
+        pages.splice(idx + 1, 0, copy);
+        currentPageIndex = idx + 1;
+        saveNotebookSoon();
+        redrawAll();
+        renderPagesGrid();
+        showToast(`Duplicated Page ${idx + 1}`);
+      }
+
+      function deletePage(idx) {
+        finishPointer();
+        if (pages.length <= 1) {
+          pages[0].clearedBackup = pages[0].strokes.slice();
+          pages[0].strokes = [];
+          pages[0].redoStack = [];
+          saveNotebookSoon();
+          redrawAll();
+          renderPagesGrid();
+          showToast('Page 1 cleared');
+          return;
+        }
+        pages.splice(idx, 1);
+        if (currentPageIndex >= pages.length) {
+          currentPageIndex = pages.length - 1;
+        } else if (idx < currentPageIndex) {
+          currentPageIndex -= 1;
+        }
+        saveNotebookSoon();
+        redrawAll();
+        renderPagesGrid();
+        showToast(`Deleted Page ${idx + 1}`);
+      }
+
+      function renderThumbnailCanvas(page, thumbCanvas) {
+        const tw = 160;
+        const th = 104;
+        const scaleDpr = Math.min(window.devicePixelRatio || 1, 2);
+        thumbCanvas.width = tw * scaleDpr;
+        thumbCanvas.height = th * scaleDpr;
+        const tctx = thumbCanvas.getContext('2d');
+        tctx.setTransform(scaleDpr, 0, 0, scaleDpr, 0, 0);
+
+        const palette = getPaperPalette();
+        tctx.fillStyle = palette.bg;
+        tctx.fillRect(0, 0, tw, th);
+
+        // Render page strokes onto an offscreen canvas at full view size, then scale smoothly into thumbnail
+        const sx = tw / Math.max(1, viewWidth);
+        const sy = th / Math.max(1, viewHeight);
+        const scale = Math.min(sx, sy);
+        const ox = (tw - viewWidth * scale) * 0.5;
+        const oy = (th - viewHeight * scale) * 0.5;
+
+        const tmpInk = document.createElement('canvas');
+        tmpInk.width = Math.max(1, Math.floor(tw * scaleDpr));
+        tmpInk.height = Math.max(1, Math.floor(th * scaleDpr));
+        const ictx = tmpInk.getContext('2d');
+        ictx.setTransform(scale * scaleDpr, 0, 0, scale * scaleDpr, ox * scaleDpr, oy * scaleDpr);
+        for (const s of page.strokes) {
+          renderFullStroke(ictx, s, palette);
+        }
+        tctx.drawImage(tmpInk, 0, 0, tw, th);
+      }
+
+      function renderPagesGrid() {
+        pagesSummary.textContent = `${pages.length} ${pages.length === 1 ? 'page' : 'pages'} · Auto-saved locally`;
+        pagesGrid.innerHTML = '';
+
+        pages.forEach((pg, idx) => {
+          const isCurrent = idx === currentPageIndex;
+          const card = document.createElement('div');
+          card.className = `page-card rounded-lg overflow-hidden flex flex-col cursor-pointer transition-colors ${isCurrent ? 'is-current' : ''}`;
+
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className = 'relative w-full aspect-[16/10] overflow-hidden border-b border-subtle';
+          const thumbCanvas = document.createElement('canvas');
+          thumbCanvas.className = 'w-full h-full block';
+          renderThumbnailCanvas(pg, thumbCanvas);
+          thumbWrap.appendChild(thumbCanvas);
+
+          const footer = document.createElement('div');
+          footer.className = 'px-2 py-1.5 flex items-center justify-between gap-1 text-xs';
+
+          const label = document.createElement('span');
+          label.className = `font-mono tabular-nums font-medium ${isCurrent ? 'text-primary-color' : 'text-fg'}`;
+          label.textContent = `Page ${idx + 1}`;
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-0.5';
+
+          const dupBtn = document.createElement('button');
+          dupBtn.type = 'button';
+          dupBtn.title = 'Duplicate page';
+          dupBtn.className = 'btn-ghost p-1 rounded';
+          dupBtn.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+          dupBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            duplicatePage(idx);
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = pages.length > 1 ? 'Delete page' : 'Clear page';
+          delBtn.className = 'btn-ghost p-1 rounded';
+          delBtn.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
+          delBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            deletePage(idx);
+          });
+
+          actions.appendChild(dupBtn);
+          actions.appendChild(delBtn);
+          footer.appendChild(label);
+          footer.appendChild(actions);
+
+          card.appendChild(thumbWrap);
+          card.appendChild(footer);
+          card.addEventListener('click', () => {
+            goToPage(idx);
+            setPagesPopoverOpen(false);
+          });
+
+          pagesGrid.appendChild(card);
+        });
+      }
+
+      function syncPagesUI() {
+        pageIndicator.textContent = `Page ${currentPageIndex + 1} / ${pages.length}`;
+        btnPrevPage.disabled = currentPageIndex <= 0;
+        btnNextPage.disabled = currentPageIndex >= pages.length - 1;
+        hintTitle.textContent = pages.length > 1
+          ? `Page ${currentPageIndex + 1} — Ready for Honor Choice Pencil`
+          : 'Ready for Honor Choice Pencil';
+      }
+
+      function setPagesPopoverOpen(open) {
+        if (open) {
+          setDrawerOpen(false);
+          pagesPopover.classList.remove('hidden');
+          pagesPopover.classList.add('flex');
+          renderPagesGrid();
+        } else {
+          pagesPopover.classList.remove('flex');
+          pagesPopover.classList.add('hidden');
+        }
+      }
+
+      // ============================================================
+      // 8. UI Synchronization & Controls
       // ============================================================
       let toastTimer = null;
       function showToast(msg) {
@@ -1148,13 +1511,14 @@
       }
 
       function updateEmptyHint() {
-        const hasInk = strokes.length > 0 || currentStroke !== null;
+        const hasInk = currentPage().strokes.length > 0 || currentStroke !== null;
         emptyHint.style.opacity = hasInk ? '0' : '1';
       }
 
       function updateUndoRedoButtons() {
-        btnUndo.disabled = strokes.length === 0;
-        btnRedo.disabled = redoStack.length === 0;
+        const page = currentPage();
+        btnUndo.disabled = page.strokes.length === 0 && !page.clearedBackup;
+        btnRedo.disabled = page.redoStack.length === 0;
       }
 
       function syncThresholdUI() {
@@ -1222,6 +1586,7 @@
 
       function setDrawerOpen(open) {
         if (open) {
+          setPagesPopoverOpen(false);
           drawer.classList.remove('hidden');
           drawer.classList.add('flex');
         } else {
@@ -1318,6 +1683,15 @@
       });
       btnCloseDrawer.addEventListener('click', () => setDrawerOpen(false));
 
+      btnPrevPage.addEventListener('click', () => goToPage(currentPageIndex - 1));
+      btnNextPage.addEventListener('click', () => goToPage(currentPageIndex + 1));
+      btnAddPage.addEventListener('click', () => addNewPage(true));
+      btnAddPageModal.addEventListener('click', () => addNewPage(false));
+      btnPagesOverview.addEventListener('click', () => {
+        setPagesPopoverOpen(pagesPopover.classList.contains('hidden'));
+      });
+      btnClosePages.addEventListener('click', () => setPagesPopoverOpen(false));
+
       btnCalHover.addEventListener('click', () => {
         if (calMode === 'hover') { stopCalibration(); return; }
         stopCalibration();
@@ -1358,26 +1732,41 @@
       });
 
       function undo() {
-        if (!strokes.length) return;
-        redoStack.push(strokes.pop());
+        const page = currentPage();
+        if (page.strokes.length === 0 && page.clearedBackup) {
+          page.strokes = page.clearedBackup;
+          page.clearedBackup = null;
+          redrawAll();
+          saveNotebookSoon();
+          showToast('Restored cleared page');
+          return;
+        }
+        if (!page.strokes.length) return;
+        page.redoStack.push(page.strokes.pop());
         redrawAll();
+        saveNotebookSoon();
       }
 
       function redo() {
-        if (!redoStack.length) return;
-        strokes.push(redoStack.pop());
+        const page = currentPage();
+        if (!page.redoStack.length) return;
+        page.strokes.push(page.redoStack.pop());
         redrawAll();
+        saveNotebookSoon();
       }
 
       btnUndo.addEventListener('click', undo);
       btnRedo.addEventListener('click', redo);
 
       btnClear.addEventListener('click', () => {
-        if (!strokes.length) return;
-        redoStack = [];
-        strokes = [];
+        const page = currentPage();
+        if (!page.strokes.length) return;
+        page.clearedBackup = page.strokes.slice();
+        page.redoStack = [];
+        page.strokes = [];
         redrawAll();
-        showToast('Canvas cleared');
+        saveNotebookSoon();
+        showToast(`Page ${currentPageIndex + 1} cleared (Undo available)`);
       });
 
       btnExport.addEventListener('click', () => {
@@ -1389,10 +1778,50 @@
         ectx.drawImage(inkCanvas, 0, 0);
 
         const link = document.createElement('a');
-        link.download = `honor-pencil-note-${Date.now()}.png`;
+        link.download = `honor-pencil-page-${currentPageIndex + 1}-${Date.now()}.png`;
         link.href = exportCanvas.toDataURL('image/png');
         link.click();
-        showToast('Exported PNG');
+        showToast(`Exported Page ${currentPageIndex + 1} PNG`);
+      });
+
+      btnExportAll.addEventListener('click', () => {
+        const palette = getPaperPalette();
+        const exportDpr = Math.min(dpr, 2);
+        const gap = 8;
+        const totalH = pages.length * viewHeight + (pages.length - 1) * gap;
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = Math.floor(viewWidth * exportDpr);
+        exportCanvas.height = Math.floor(totalH * exportDpr);
+        const ectx = exportCanvas.getContext('2d');
+        ectx.setTransform(exportDpr, 0, 0, exportDpr, 0, 0);
+        ectx.fillStyle = getCssVar('--border', '#94a3b8');
+        ectx.fillRect(0, 0, viewWidth, totalH);
+
+        const pageInk = document.createElement('canvas');
+        pageInk.width = Math.floor(viewWidth * exportDpr);
+        pageInk.height = Math.floor(viewHeight * exportDpr);
+        const pictx = pageInk.getContext('2d');
+
+        pages.forEach((pg, idx) => {
+          const yOff = idx * (viewHeight + gap);
+          ectx.save();
+          ectx.translate(0, yOff);
+          drawPaperOnto(ectx, viewWidth, viewHeight, palette);
+          ectx.restore();
+
+          pictx.setTransform(exportDpr, 0, 0, exportDpr, 0, 0);
+          pictx.clearRect(0, 0, viewWidth, viewHeight);
+          for (const s of pg.strokes) {
+            renderFullStroke(pictx, s, palette);
+          }
+          ectx.drawImage(pageInk, 0, yOff, viewWidth, viewHeight);
+        });
+
+        const link = document.createElement('a');
+        link.download = `honor-pencil-notebook-${pages.length}pages-${Date.now()}.png`;
+        link.href = exportCanvas.toDataURL('image/png');
+        link.click();
+        showToast(`Exported all ${pages.length} pages`);
       });
 
       window.addEventListener('keydown', (e) => {
@@ -1402,6 +1831,15 @@
         } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
           e.preventDefault();
           redo();
+        } else if (e.key === 'PageUp' || (e.altKey && e.key === 'ArrowLeft')) {
+          e.preventDefault();
+          goToPage(currentPageIndex - 1);
+        } else if (e.key === 'PageDown' || (e.altKey && e.key === 'ArrowRight')) {
+          e.preventDefault();
+          goToPage(currentPageIndex + 1);
+        } else if (e.altKey && e.key.toLowerCase() === 'n') {
+          e.preventDefault();
+          addNewPage(true);
         } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
           const k = e.key.toLowerCase();
           if (k === 'p') { state.tool = 'pen'; syncToolAndColorUI(); }
