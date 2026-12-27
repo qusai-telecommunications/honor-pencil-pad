@@ -10,7 +10,7 @@ An offline-ready, multi-page notes and drawing web app built specifically for th
   - Adaptive black/white ink and text flip cleanly between `rgb(0, 0, 0)` and `rgb(255, 255, 255)` with crisp vector edges (no anti-aliasing halos).
   - Fixed ink colors — including **pure green `rgb(0, 255, 0)`**, blue, red, amber, and cyan — stay their exact color in both modes.
 - **System-Default UI Theme:** Toolbars, library, topics sidebar, modals, and the Pressure Gate drawer follow your tablet's Light/Dark system theme with high-contrast vanilla CSS (zero external CDN dependencies — works 100% offline).
-- **Honor Choice Pencil Pressure Gate:** Default `0.32` start threshold (safely above `0.278` hover peaks), release hysteresis, velocity-adaptive stroke stabilization, pen-only palm rejection, and **2-step Hover/Touch Auto-Calibration**.
+- **Honor Choice Pencil Pressure Gate:** Default `0.22` start threshold, release hysteresis, velocity-adaptive stroke stabilization, pen-only palm rejection, and **2-step Hover/Touch Auto-Calibration**.
 - **Saved on Your Device:** Automatic **IndexedDB** persistence plus 1-click **Save `<NotebookName>.honornotes.json`**, **Backup All**, **Open File**, and **PNG** export.
 
 ## Opening on Your Tablet (GitHub Pages)

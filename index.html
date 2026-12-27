@@ -1311,7 +1311,7 @@
       <div class="ed-group">
         <button id="btn-pressure-drawer" class="pressure-pill" type="button" title="Honor Choice Pencil Pressure Gate & Calibration">
           <span id="status-dot" class="status-dot"></span>
-          <span id="hud-p">0.00 / 0.32</span>
+          <span id="hud-p">0.00 / 0.22</span>
         </button>
 
         <button id="btn-undo" class="btn-icon" type="button" title="Undo (Ctrl+Z)" disabled>
@@ -1378,7 +1378,7 @@
                 <strong id="tel-state">Idle</strong>
               </div>
               <div class="meter-bar">
-                <div id="meter-deadzone" class="meter-deadzone" style="width:32%;"></div>
+                <div id="meter-deadzone" class="meter-deadzone" style="width:22%;"></div>
                 <div id="meter-fill" class="meter-fill"></div>
               </div>
               <div class="tel-grid">
@@ -1392,14 +1392,14 @@
             <div class="drawer-section">
               <div class="field-label">
                 <strong style="font-family:inherit;">Threshold &amp; Smoothing</strong>
-                <button id="btn-reset-honor" class="link-btn" type="button">Default (0.32)</button>
+                <button id="btn-reset-honor" class="link-btn" type="button">Default (0.22)</button>
               </div>
               <div class="field-row">
                 <div class="field-label">
                   <label for="slider-thresh">Start Threshold</label>
-                  <strong id="val-thresh">0.32</strong>
+                  <strong id="val-thresh">0.22</strong>
                 </div>
-                <input id="slider-thresh" type="range" min="0.00" max="0.80" step="0.01" value="0.32" />
+                <input id="slider-thresh" type="range" min="0.00" max="0.80" step="0.01" value="0.22" />
               </div>
 
               <div class="field-row">
@@ -1533,7 +1533,7 @@
       let logicalH = 680;
       const DB_NAME = 'HonorNotesDB_v1';
       const DB_STORE = 'state';
-      const SETTINGS_KEY = 'honor_notes_settings_v2';
+      const SETTINGS_KEY = 'honor_notes_settings_v3';
 
       const COVERS = [
         { id: 'cobalt', name: 'Cobalt', bg: 'linear-gradient(145deg, #1d4ed8, #1e3a8a)' },
@@ -1545,7 +1545,7 @@
       ];
 
       const settings = {
-        threshold: 0.32,     // Safely above 0.278 hover peak observed on Honor Choice Pencil
+        threshold: 0.22,     // Lower hover threshold for lighter Honor Choice Pencil contact
         hysteresis: 0.04,
         stabilization: 4,
         penOnly: true,
@@ -2492,7 +2492,7 @@
       });
 
       btnResetHonor.addEventListener('click', () => {
-        settings.threshold = 0.32;
+        settings.threshold = 0.22;
         settings.hysteresis = 0.04;
         settings.stabilization = 4;
         settings.penOnly = true;
@@ -2500,7 +2500,7 @@
         telHover.textContent = '—';
         saveSettings();
         syncEditorControls();
-        showToast('Reset to Honor Choice Pencil defaults (0.32)');
+        showToast('Reset to Honor Choice Pencil defaults (0.22)');
       });
 
       function clientToLogical(clientX, clientY) {
