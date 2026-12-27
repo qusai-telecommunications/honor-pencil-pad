@@ -1357,7 +1357,9 @@
           </div>
 
           <div id="page-canvas-area" class="page-canvas-area draw-mode-active">
+            <canvas id="bg-canvas" style="position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block;"></canvas>
             <canvas id="draw-canvas"></canvas>
+            <canvas id="live-canvas" style="position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;display:block;"></canvas>
             <div id="text-blocks-layer"></div>
           </div>
         </section>
@@ -1733,14 +1735,15 @@
       const pageHeadlineInput = document.getElementById('page-headline-input');
       const pageBadgeLabel = document.getElementById('page-badge-label');
       const pageCanvasArea = document.getElementById('page-canvas-area');
+      const bgCanvas = document.getElementById('bg-canvas');
+      const bgCtx = bgCanvas.getContext('2d', { alpha: false });
       const canvas = document.getElementById('draw-canvas');
       const ctx = canvas.getContext('2d');
+      const inkCanvas = canvas;
+      const inkCtx = ctx;
+      const liveCanvas = document.getElementById('live-canvas');
+      const liveCtx = liveCanvas.getContext('2d');
       const textBlocksLayer = document.getElementById('text-blocks-layer');
-
-      const bgCanvas = document.createElement('canvas');
-      const bgCtx = bgCanvas.getContext('2d');
-      const inkCanvas = document.createElement('canvas');
-      const inkCtx = inkCanvas.getContext('2d');
 
       const toolBtns = document.querySelectorAll('.tool-btn');
       const swatchBtns = document.querySelectorAll('.swatch-btn');
@@ -2163,15 +2166,15 @@
       function resizePageCanvas() {
         const rect = pageCanvasArea.getBoundingClientRect();
         if (rect.width < 10 || rect.height < 10) return;
-        dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
         const pxW = Math.floor(rect.width * dpr);
         const pxH = Math.floor(rect.height * dpr);
-        canvas.width = pxW;
-        canvas.height = pxH;
         bgCanvas.width = pxW;
         bgCanvas.height = pxH;
-        inkCanvas.width = pxW;
-        inkCanvas.height = pxH;
+        canvas.width = pxW;
+        canvas.height = pxH;
+        liveCanvas.width = pxW;
+        liveCanvas.height = pxH;
         rebuildPaperBg();
         redrawPage();
         renderTextBlocks();
@@ -2220,18 +2223,24 @@
       }
 
       function drawVariableSegment(targetCtx, p0, ctrl, p1, w0, w1, color, isEraser) {
-        targetCtx.save();
         targetCtx.lineCap = 'round';
         targetCtx.lineJoin = 'round';
-        if (isEraser) {
-          targetCtx.globalCompositeOperation = 'destination-out';
-          targetCtx.strokeStyle = 'rgba(0,0,0,1)';
-        } else {
-          targetCtx.globalCompositeOperation = 'source-over';
-          targetCtx.strokeStyle = color;
+        targetCtx.globalCompositeOperation = isEraser ? 'destination-out' : 'source-over';
+        targetCtx.strokeStyle = isEraser ? 'rgba(0,0,0,1)' : color;
+
+        const widthDelta = Math.abs(w1 - w0);
+        // Fast path: 1 single GPU quadratic stroke for 95%+ of stylus segments
+        if (widthDelta < 0.45) {
+          targetCtx.lineWidth = (w0 + w1) * 0.5;
+          targetCtx.beginPath();
+          targetCtx.moveTo(p0.x, p0.y);
+          targetCtx.quadraticCurveTo(ctrl.x, ctrl.y, p1.x, p1.y);
+          targetCtx.stroke();
+          return;
         }
-        const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
-        const steps = Math.max(2, Math.min(40, Math.ceil(dist / 2.4)));
+
+        // Only subdivide (max 5 steps) on sharp pressure changes
+        const steps = Math.min(5, Math.max(2, Math.ceil(widthDelta * 1.8)));
         let lx = p0.x, ly = p0.y;
         for (let i = 1; i <= steps; i++) {
           const t = i / steps, mt = 1 - t;
@@ -2244,7 +2253,6 @@
           targetCtx.stroke();
           lx = nx; ly = ny;
         }
-        targetCtx.restore();
       }
 
       function renderStroke(targetCtx, stroke, paperMode) {
@@ -2254,6 +2262,7 @@
 
         if (stroke.tool === 'highlighter') {
           targetCtx.save();
+          targetCtx.globalCompositeOperation = 'source-over';
           targetCtx.globalAlpha = 0.30;
           targetCtx.strokeStyle = color;
           targetCtx.lineWidth = computeWidth(stroke, 0.5);
@@ -2270,13 +2279,11 @@
         const isEraser = stroke.tool === 'eraser';
         if (pts.length === 1) {
           const w = computeWidth(stroke, pts[0].p);
-          targetCtx.save();
-          if (isEraser) targetCtx.globalCompositeOperation = 'destination-out';
+          targetCtx.globalCompositeOperation = isEraser ? 'destination-out' : 'source-over';
           targetCtx.fillStyle = isEraser ? 'rgba(0,0,0,1)' : color;
           targetCtx.beginPath();
           targetCtx.arc(pts[0].x, pts[0].y, w * 0.5, 0, Math.PI * 2);
           targetCtx.fill();
-          targetCtx.restore();
           return;
         }
 
@@ -2293,20 +2300,21 @@
         }
       }
 
+      // Only needed for live Highlighter preview; Pen & Eraser draw directly onto #draw-canvas!
       function compositeNow() {
         compositeScheduled = false;
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.drawImage(bgCanvas, 0, 0);
-        ctx.drawImage(inkCanvas, 0, 0);
+        liveCtx.setTransform(1, 0, 0, 1, 0, 0);
+        liveCtx.clearRect(0, 0, liveCanvas.width, liveCanvas.height);
         if (currentStroke && currentStroke.tool === 'highlighter') {
           const nb = getActiveNotebook();
           const { sx, sy } = getCanvasScale();
-          ctx.setTransform(sx, 0, 0, sy, 0, 0);
-          renderStroke(ctx, currentStroke, nb ? nb.paperMode : 'white');
+          liveCtx.setTransform(sx, 0, 0, sy, 0, 0);
+          renderStroke(liveCtx, currentStroke, nb ? nb.paperMode : 'white');
         }
       }
 
       function scheduleComposite() {
+        if (!currentStroke || currentStroke.tool !== 'highlighter') return;
         if (!compositeScheduled) {
           compositeScheduled = true;
           requestAnimationFrame(compositeNow);
@@ -2644,6 +2652,8 @@
         inkCtx.setTransform(sc.sx, 0, 0, sc.sy, 0, 0);
         if (finished.tool === 'highlighter') {
           renderStroke(inkCtx, finished, nb.paperMode);
+          liveCtx.setTransform(1, 0, 0, 1, 0, 0);
+          liveCtx.clearRect(0, 0, liveCanvas.width, liveCanvas.height);
         } else if (finished.points.length > 1) {
           const last = finished.points[finished.points.length - 1];
           drawVariableSegment(
@@ -2660,29 +2670,40 @@
         delete finished.lastMid;
         delete finished.lastW;
         pg.strokes.push(finished);
-        scheduleComposite();
         updateUndoRedo();
         renderTopicsSidebar();
         scheduleSaveLibrary();
       }
 
+      let lastTelemetryAt = 0;
+      let lastTelemetryStatus = '';
       function updateTelemetry(rawP, type, status) {
+        const now = performance.now();
+        // Throttle DOM telemetry updates during rapid stylus input to keep drawing silky smooth
+        if (status === lastTelemetryStatus && (now - lastTelemetryAt) < 65) return;
+        lastTelemetryAt = now;
+        lastTelemetryStatus = status;
+
         const p = Math.max(0, Math.min(1, rawP || 0));
         hudP.textContent = `${p.toFixed(2)} / ${settings.threshold.toFixed(2)}`;
+        statusDot.style.background = status === 'drawing'
+          ? 'var(--ui-success)'
+          : (status === 'hover' ? 'var(--ui-warning)' : 'var(--ui-muted)');
+
+        // Skip Pressure Drawer DOM writes while the drawer is closed
+        if (pressureDrawer.classList.contains('hidden')) return;
+
         telRaw.textContent = p.toFixed(3);
         if (type) telType.textContent = type;
         meterFill.style.width = `${(p * 100).toFixed(1)}%`;
 
         if (status === 'drawing') {
-          statusDot.style.background = 'var(--ui-success)';
           meterFill.style.background = 'var(--ui-success)';
           telState.textContent = 'Drawing';
         } else if (status === 'hover') {
-          statusDot.style.background = 'var(--ui-warning)';
           meterFill.style.background = 'var(--ui-warning)';
           telState.textContent = 'Hover (Ignored)';
         } else {
-          statusDot.style.background = 'var(--ui-muted)';
           meterFill.style.background = 'var(--ui-primary)';
           telState.textContent = 'Idle';
         }
