@@ -5,863 +5,2080 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)" />
-  <title>Honor Choice Pencil Pad — Multi-Page Pressure-Gated Canvas</title>
-  <meta name="description" content="Multi-page pressure-threshold drawing and note pad designed to eliminate hover ghost strokes and visual glitches on the Honor Choice Pencil." />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="apple-mobile-web-app-title" content="Honor Notes" />
+  <meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M43 15a6 6 0 0 1 8.5 8.5L26 49l-11 3 3-11L43 15z' fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>Honor Notes — Pencil Pad</title>
+  <meta name="description" content="Offline-ready, multi-page Honor Choice Pencil notes app with cover pages, searchable topic headlines, movable text blocks, pressure-gated hover rejection, and independent White/Black bordered paper." />
   <style>
+    /* ============================================================
+       1. System-Default UI Theme Tokens (100% Vanilla CSS, Offline-Safe)
+       ============================================================ */
     :root {
       color-scheme: light dark;
-      --background: #f8fafc;
-      --card: #ffffff;
-      --border: #e2e8f0;
-      --foreground: #0f172a;
-      --muted-foreground: #64748b;
-      --primary: #2563eb;
-      --primary-foreground: #ffffff;
-      --secondary: #f1f5f9;
-      --secondary-foreground: #334155;
-      --link: #2563eb;
-      --success: #16a34a;
-      --warning: #d97706;
-      --error: #dc2626;
+      --ui-bg: #eef2f6;
+      --ui-surface: #ffffff;
+      --ui-surface-2: #f1f5f9;
+      --ui-border: #cbd5e1;
+      --ui-fg: #0f172a;
+      --ui-muted: #475569;
+      --ui-primary: #2563eb;
+      --ui-primary-fg: #ffffff;
+      --ui-danger: #dc2626;
+      --ui-success: #16a34a;
+      --ui-warning: #d97706;
+      --ui-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+      --page-border: #334155;
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --background: #14161a;
-        --card: #1c1f26;
-        --border: #2e3440;
-        --foreground: #f1f5f9;
-        --muted-foreground: #94a3b8;
-        --primary: #3b82f6;
-        --primary-foreground: #ffffff;
-        --secondary: #262b36;
-        --secondary-foreground: #e2e8f0;
-        --link: #60a5fa;
-        --success: #22c55e;
-        --warning: #f59e0b;
-        --error: #ef4444;
+        --ui-bg: #111318;
+        --ui-surface: #1b1f27;
+        --ui-surface-2: #252b36;
+        --ui-border: #363f50;
+        --ui-fg: #f8fafc;
+        --ui-muted: #94a3b8;
+        --ui-primary: #3b82f6;
+        --ui-primary-fg: #ffffff;
+        --ui-danger: #f87171;
+        --ui-success: #22c55e;
+        --ui-warning: #f59e0b;
+        --ui-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+        --page-border: #64748b;
       }
     }
 
+    *, *::before, *::after { box-sizing: border-box; }
+
     html, body {
-      height: 100%;
-      width: 100%;
       margin: 0;
       padding: 0;
+      width: 100%;
+      height: 100dvh;
       overflow: hidden;
       overscroll-behavior: none;
-      -webkit-user-select: none;
-      user-select: none;
-      -webkit-touch-callout: none;
-      background-color: var(--background);
-      color: var(--foreground);
+      background: var(--ui-bg);
+      color: var(--ui-fg);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Explicit semantic color classes (avoids Tailwind v3 arbitrary var() ambiguity) */
-    .surface-bg { background-color: var(--background); }
-    .card-bg { background-color: var(--card); }
-    .secondary-bg { background-color: var(--secondary); }
-    .primary-bg { background-color: var(--primary); color: var(--primary-foreground); }
-    .border-subtle { border-color: var(--border); }
-
-    .text-fg { color: var(--foreground); }
-    .text-muted { color: var(--muted-foreground); }
-    .text-primary-color { color: var(--primary); }
-    .text-secondary-fg { color: var(--secondary-foreground); }
-    .text-link-color { color: var(--link); }
-
-    .btn-surface {
-      background-color: var(--background);
-      color: var(--foreground);
-      border: 1px solid var(--border);
-    }
-    .btn-surface:hover:not(:disabled) {
-      background-color: var(--secondary);
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
     }
 
-    .btn-danger-hover {
-      background-color: var(--background);
-      color: var(--muted-foreground);
-      border: 1px solid var(--border);
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
     }
-    .btn-danger-hover:hover:not(:disabled) {
-      background-color: var(--secondary);
-      color: var(--error);
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
     }
+
+    .hidden { display: none !important; }
+
+    /* Shared UI primitives */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--ui-border);
+      background: var(--ui-surface);
+      color: var(--ui-fg);
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--ui-surface-2); }
+
+    .btn-primary {
+      background: var(--ui-primary);
+      color: var(--ui-primary-fg);
+      border-color: var(--ui-primary);
+    }
+    .btn-primary:hover:not(:disabled) { opacity: 0.9; background: var(--ui-primary); }
+
+    .btn-icon {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--ui-border);
+      background: var(--ui-surface);
+      color: var(--ui-fg);
+      flex-shrink: 0;
+    }
+    .btn-icon:hover:not(:disabled) { background: var(--ui-surface-2); }
 
     .btn-ghost {
-      color: var(--muted-foreground);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 5px 7px;
+      border-radius: 7px;
+      color: var(--ui-muted);
+      font-size: 12px;
+      font-weight: 500;
     }
     .btn-ghost:hover:not(:disabled) {
-      background-color: var(--secondary);
-      color: var(--foreground);
+      background: var(--ui-surface-2);
+      color: var(--ui-fg);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      color: var(--ui-danger);
+      border-color: var(--ui-danger);
+    }
+
+    .input {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--ui-border);
+      background: var(--ui-bg);
+      color: var(--ui-fg);
+      font-size: 13px;
+      outline: none;
+    }
+    .input:focus { border-color: var(--ui-primary); }
+    .input::placeholder { color: var(--ui-muted); }
+
+    select.input option {
+      background: var(--ui-surface);
+      color: var(--ui-fg);
+    }
+
+    input[type="range"], input[type="checkbox"] {
+      accent-color: var(--ui-primary);
+    }
+
+    /* ============================================================
+       2. Library (Home) View
+       ============================================================ */
+    #library-view {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .lib-header {
+      flex-shrink: 0;
+      background: var(--ui-surface);
+      border-bottom: 1px solid var(--ui-border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--ui-primary);
+      color: var(--ui-primary-fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--ui-muted);
+    }
+
+    .lib-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 240px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      max-width: 340px;
+      min-width: 180px;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ui-muted);
+      pointer-events: none;
+    }
+    .search-wrap .input { padding-left: 33px; }
+
+    .lib-main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 20px 40px;
+    }
+
+    .lib-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .lib-section-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+    .lib-section-bar h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .lib-count {
+      font-size: 12px;
+      color: var(--ui-muted);
+    }
+
+    .notebook-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 18px;
+    }
+
+    .create-card {
+      border: 2px dashed var(--ui-border);
+      border-radius: 14px;
+      background: var(--ui-surface);
+      min-height: 274px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--ui-fg);
+      transition: border-color 0.15s, background 0.15s, transform 0.15s;
+      padding: 20px;
+      text-align: center;
+    }
+    .create-card:hover {
+      border-color: var(--ui-primary);
+      background: var(--ui-surface-2);
+      transform: translateY(-2px);
+    }
+    .create-plus {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--ui-primary);
+      color: var(--ui-primary-fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nb-card {
+      background: var(--ui-surface);
+      border: 1px solid var(--ui-border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--ui-shadow);
+      transition: transform 0.15s, border-color 0.15s;
+      cursor: pointer;
+    }
+    .nb-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--ui-primary);
+    }
+
+    .nb-cover {
+      height: 158px;
+      position: relative;
+      padding: 16px 16px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #ffffff;
+      overflow: hidden;
+    }
+    .nb-cover::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 12px;
+      background: rgba(0, 0, 0, 0.24);
+      border-right: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .nb-cover-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .nb-cover-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.30);
+      color: #ffffff;
+    }
+
+    .nb-cover-edit {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.26);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nb-cover-edit:hover { background: rgba(0, 0, 0, 0.45); }
+
+    .nb-cover-title {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.25;
+      margin: 0;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      word-break: break-word;
+    }
+    .nb-cover-meta {
+      font-size: 12px;
+      opacity: 0.92;
+      margin-top: 2px;
+    }
+
+    .nb-body {
+      padding: 12px 14px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nb-topics {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nb-topics-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ui-muted);
+    }
+    .nb-topic-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .nb-topic-item {
+      font-size: 12px;
+      color: var(--ui-fg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nb-topic-empty {
+      font-size: 12px;
+      color: var(--ui-muted);
+      font-style: italic;
+    }
+
+    .nb-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid var(--ui-border);
+      gap: 6px;
+    }
+    .nb-date {
+      font-size: 11px;
+      color: var(--ui-muted);
+    }
+    .nb-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    /* ============================================================
+       3. Editor View
+       ============================================================ */
+    #editor-view {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .ed-toolbar {
+      flex-shrink: 0;
+      background: var(--ui-surface);
+      border-bottom: 1px solid var(--ui-border);
+      padding: 6px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      z-index: 20;
+    }
+
+    .ed-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .ed-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--ui-border);
+      margin: 0 1px;
+      flex-shrink: 0;
+    }
+
+    .nb-name-input {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ui-fg);
+      width: 106px;
+      outline: none;
+    }
+    .nb-name-input:hover, .nb-name-input:focus {
+      border-color: var(--ui-border);
+      background: var(--ui-bg);
+    }
+
+    .save-status {
+      font-size: 11px;
+      color: var(--ui-muted);
+      white-space: nowrap;
+      padding: 0 2px;
+    }
+
+    .seg-control {
+      display: inline-flex;
+      align-items: center;
+      background: var(--ui-bg);
+      border: 1px solid var(--ui-border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
     }
 
     .tool-btn {
-      color: var(--muted-foreground);
-      background-color: transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ui-muted);
+      transition: background 0.12s, color 0.12s;
     }
-    .tool-btn:hover {
-      color: var(--foreground);
-    }
+    .tool-btn:hover { color: var(--ui-fg); }
     .tool-btn.is-active {
-      background-color: var(--primary);
-      color: var(--primary-foreground);
+      background: var(--ui-primary);
+      color: var(--ui-primary-fg);
     }
 
-    .cal-active {
-      outline: 2px solid var(--primary);
-      outline-offset: -1px;
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .swatch-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--ui-border);
+      transition: transform 0.12s, border-color 0.12s;
+      flex-shrink: 0;
+    }
+    .swatch-btn.is-active {
+      border-color: var(--ui-primary);
+      transform: scale(1.15);
+      box-shadow: 0 0 0 2px var(--ui-surface);
     }
 
-    .page-card {
-      background-color: var(--background);
-      border: 1.5px solid var(--border);
-      color: var(--foreground);
+    .paper-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--ui-border);
+      background: var(--ui-surface-2);
+      color: var(--ui-fg);
+      font-size: 12px;
+      font-weight: 600;
     }
-    .page-card.is-current {
-      border-color: var(--primary);
+    .paper-toggle-btn:hover { border-color: var(--ui-primary); }
+    .paper-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ui-border);
     }
 
-    select, option {
-      background-color: var(--background);
-      color: var(--foreground);
-      border-color: var(--border);
+    .pressure-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--ui-border);
+      background: var(--ui-bg);
+      color: var(--ui-fg);
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .pressure-pill:hover { background: var(--ui-surface-2); }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ui-muted);
+    }
+
+    /* Editor Body */
+    .ed-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .topics-sidebar {
+      width: 236px;
+      flex-shrink: 0;
+      background: var(--ui-surface);
+      border-right: 1px solid var(--ui-border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 15;
+    }
+    .topics-header {
+      padding: 12px 12px 10px;
+      border-bottom: 1px solid var(--ui-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .topics-header h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .topics-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .page-item {
+      border: 1.5px solid var(--ui-border);
+      border-radius: 10px;
+      background: var(--ui-bg);
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .page-item:hover { background: var(--ui-surface-2); }
+    .page-item.is-current {
+      border-color: var(--ui-primary);
+      background: var(--ui-surface-2);
+    }
+    .page-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .page-num {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--ui-muted);
+      font-weight: 600;
+    }
+    .page-item.is-current .page-num { color: var(--ui-primary); }
+    .page-headline-preview {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ui-fg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .page-headline-preview.is-untitled {
+      color: var(--ui-muted);
+      font-weight: 400;
+      font-style: italic;
+    }
+    .page-item-meta {
+      font-size: 11px;
+      color: var(--ui-muted);
+    }
+
+    /* Center Workspace holding the Bordered Draw & Type Page */
+    .stage-wrap {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      overflow: auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 18px 18px 64px;
+      background: var(--ui-bg);
+      position: relative;
+    }
+
+    /* THE BORDERED DRAW & TYPE AREA — White/Black paper applies ONLY here */
+    .page-sheet {
+      position: relative;
+      width: 100%;
+      max-width: 820px;
+      aspect-ratio: 820 / 1060;
+      min-height: 540px;
+      border-radius: 10px;
+      border: 2.5px solid var(--page-border);
+      box-shadow: var(--ui-shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .page-sheet[data-paper="white"] {
+      background-color: #ffffff;
+      color: #000000;
+      --paper-bg: #ffffff;
+      --paper-ink: #000000;
+      --paper-muted: #52525b;
+      --paper-rule: rgba(0, 0, 0, 0.12);
+    }
+
+    .page-sheet[data-paper="black"] {
+      background-color: #000000;
+      color: #ffffff;
+      --paper-bg: #000000;
+      --paper-ink: #ffffff;
+      --paper-muted: #a1a1aa;
+      --paper-rule: rgba(255, 255, 255, 0.16);
+    }
+
+    .page-headline-bar {
+      position: relative;
+      z-index: 6;
+      padding: 14px 20px 10px;
+      border-bottom: 1.5px solid var(--paper-rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--paper-bg);
+    }
+
+    #page-headline-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--paper-ink);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      outline: none;
+      min-width: 0;
+    }
+    #page-headline-input::placeholder {
+      color: var(--paper-muted);
+      font-weight: 500;
+    }
+
+    .page-badge-label {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--paper-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .page-canvas-area {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      background: var(--paper-bg);
     }
 
     #draw-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       touch-action: none;
-      cursor: crosshair;
       display: block;
+      cursor: crosshair;
+      z-index: 2;
     }
 
-    input[type="range"],
-    input[type="checkbox"] {
-      accent-color: var(--primary);
+    #text-blocks-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
     }
 
-    .drawer-scroll::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    .text-block {
+      position: absolute;
+      min-width: 130px;
+      max-width: 85%;
+      border: 1px dashed transparent;
+      border-radius: 6px;
+      padding: 4px 6px;
+      pointer-events: auto;
     }
-    .drawer-scroll::-webkit-scrollbar-thumb {
-      background: var(--border);
-      border-radius: 9999px;
-    }
-
-    .hint-card {
-      background: color-mix(in srgb, var(--card) 92%, transparent);
-      color: var(--foreground);
-      border: 1px solid var(--border);
-    }
-
-    .page-pill {
-      background: color-mix(in srgb, var(--card) 94%, transparent);
-      color: var(--foreground);
-      border: 1px solid var(--border);
+    .text-block:hover,
+    .text-block.is-editing {
+      border-color: var(--ui-primary);
+      background: rgba(59, 130, 246, 0.06);
     }
 
-    .deadzone-tint {
-      background: color-mix(in srgb, var(--warning) 18%, transparent);
-      border-right: 1.5px dashed var(--warning);
+    .page-canvas-area.draw-mode-active .text-block {
+      pointer-events: none;
+      border-color: transparent;
+      background: transparent;
     }
 
-    .release-line {
-      background: color-mix(in srgb, var(--muted-foreground) 65%, transparent);
+    .text-block-handle {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 3px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: var(--ui-surface);
+      border: 1px solid var(--ui-border);
+      color: var(--ui-fg);
+      font-size: 11px;
+      cursor: move;
+      user-select: none;
+    }
+    .text-block:hover .text-block-handle,
+    .text-block.is-editing .text-block-handle {
+      display: flex;
+    }
+
+    .text-block-content {
+      outline: none;
+      min-height: 22px;
+      font-size: 15px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .text-block-content[data-color="adaptive"] {
+      color: var(--paper-ink);
+    }
+
+    .tb-del-btn {
+      color: var(--ui-muted);
+      padding: 0 4px;
+      font-weight: 700;
+    }
+    .tb-del-btn:hover { color: var(--ui-danger); }
+
+    /* ============================================================
+       4. Pressure Gate Drawer & Create/Edit Modal
+       ============================================================ */
+    .drawer {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      bottom: 12px;
+      width: min(335px, calc(100% - 24px));
+      background: var(--ui-surface);
+      color: var(--ui-fg);
+      border: 1px solid var(--ui-border);
+      border-radius: 12px;
+      box-shadow: var(--ui-shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 30;
+    }
+    .drawer-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--ui-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-head h3 { margin: 0; font-size: 14px; font-weight: 700; }
+    .drawer-head p { margin: 2px 0 0; font-size: 12px; color: var(--ui-muted); }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      font-size: 12px;
+    }
+
+    .drawer-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--ui-border);
+    }
+    .drawer-section:first-child {
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .meter-bar {
+      position: relative;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--ui-bg);
+      border: 1px solid var(--ui-border);
+      overflow: hidden;
+    }
+    .meter-deadzone {
+      position: absolute;
+      inset: 0 auto 0 0;
+      background: rgba(245, 158, 11, 0.22);
+      border-right: 1.5px dashed var(--ui-warning);
+    }
+    .meter-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0;
+      background: var(--ui-primary);
+    }
+
+    .tel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .tel-box {
+      background: var(--ui-bg);
+      border: 1px solid var(--ui-border);
+      border-radius: 8px;
+      padding: 6px;
+    }
+    .tel-box .k { font-size: 11px; color: var(--ui-muted); }
+    .tel-box .v { font-size: 12px; font-weight: 700; margin-top: 2px; }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .cal-btn {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--ui-border);
+      background: var(--ui-bg);
+      color: var(--ui-fg);
+      text-align: left;
+    }
+    .cal-btn:hover { background: var(--ui-surface-2); }
+    .cal-btn.is-active {
+      border-color: var(--ui-primary);
+      box-shadow: 0 0 0 1.5px var(--ui-primary);
+    }
+    .cal-btn .sub {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--ui-muted);
+      margin-top: 2px;
+    }
+
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--ui-muted);
+    }
+    .field-label strong {
+      color: var(--ui-fg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .link-btn {
+      color: var(--ui-primary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .link-btn:hover { text-decoration: underline; }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--ui-surface);
+      color: var(--ui-fg);
+      border: 1px solid var(--ui-border);
+      border-radius: 14px;
+      box-shadow: var(--ui-shadow);
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--ui-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+    .modal-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-foot {
+      padding: 12px 18px;
+      border-top: 1px solid var(--ui-border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .cover-picker {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+    .cover-swatch {
+      height: 36px;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      position: relative;
+    }
+    .cover-swatch.is-selected {
+      border-color: var(--ui-fg);
+      box-shadow: 0 0 0 2px var(--ui-primary);
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ui-surface);
+      color: var(--ui-fg);
+      border: 1px solid var(--ui-border);
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: var(--ui-shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 60;
+    }
+
+    @media (max-width: 780px) {
+      .topics-sidebar {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        box-shadow: var(--ui-shadow);
+      }
+      .topics-sidebar.mobile-collapsed { display: none; }
+      .stage-wrap { padding: 10px 10px 60px; }
+      .save-status { display: none; }
     }
   </style>
 </head>
-<body class="surface-bg text-fg antialiased flex flex-col h-[100dvh] w-full overflow-hidden">
+<body>
 
-  <!-- Top Studio Toolbar -->
-  <header class="shrink-0 card-bg border-b border-subtle px-3 py-2 flex items-center justify-between gap-2 z-20">
-    <!-- Left: Brand + Primary Tools -->
-    <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
-      <h1 class="hidden md:flex items-center gap-2 text-sm font-semibold tracking-tight pr-2 border-r border-subtle whitespace-nowrap text-fg">
-        <svg class="w-4 h-4 text-primary-color" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
-          <path d="m15 5 4 4"/>
-        </svg>
-        <span>Pencil Pad</span>
-      </h1>
+  <!-- ============================================================
+       VIEW 1: LIBRARY (HOME SCREEN WITH COVERS, SEARCH & CREATE)
+       ============================================================ -->
+  <div id="library-view">
+    <header class="lib-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Honor Notes</h1>
+          <p>Pressure-gated pencil notebooks · Saved on device</p>
+        </div>
+      </div>
 
-      <!-- Tool Selector -->
-      <div class="flex items-center surface-bg border border-subtle rounded-lg p-0.5 gap-0.5" role="group" aria-label="Drawing tools">
-        <button id="tool-pen" data-tool="pen" type="button" title="Pressure Pen (P)"
-          class="tool-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/>
+      <div class="lib-controls">
+        <div class="search-wrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
           </svg>
-          <span class="hidden sm:inline">Pen</span>
+          <input id="lib-search" class="input" type="search" placeholder="Search notebook or topic (e.g. Circuit)..." />
+        </div>
+
+        <button id="btn-import-file" class="btn" type="button" title="Open a .honornotes.json file from your device">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Open File
         </button>
-        <button id="tool-highlighter" data-tool="highlighter" type="button" title="Highlighter (H)"
-          class="tool-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>
+
+        <button id="btn-backup-all" class="btn" type="button" title="Save all notebooks to a file on your device">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
           </svg>
-          <span class="hidden sm:inline">Highlight</span>
+          Backup All
         </button>
-        <button id="tool-eraser" data-tool="eraser" type="button" title="Eraser (E)"
-          class="tool-btn px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/>
+
+        <button id="btn-open-create" class="btn btn-primary" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
-          <span class="hidden sm:inline">Eraser</span>
+          Create Notebook
+        </button>
+      </div>
+    </header>
+
+    <main class="lib-main">
+      <div class="lib-inner">
+        <div class="lib-section-bar">
+          <h2>My Notebooks</h2>
+          <span id="lib-count" class="lib-count">0 notebooks</span>
+        </div>
+        <div id="notebook-grid" class="notebook-grid"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============================================================
+       VIEW 2: NOTEBOOK EDITOR (TOPICS SIDEBAR + BORDERED PAGE)
+       ============================================================ -->
+  <div id="editor-view" class="hidden">
+    <header class="ed-toolbar">
+      <!-- Left: Back, Sidebar Toggle, Editable Notebook Name -->
+      <div class="ed-group">
+        <button id="btn-back-lib" class="btn" type="button" style="padding:5px 9px;font-size:12px;" title="Back to Notebooks">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          Library
+        </button>
+        <button id="btn-toggle-sidebar" class="btn-icon" type="button" title="Toggle Topics & Pages">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>
+          </svg>
+        </button>
+        <input id="ed-nb-name" class="nb-name-input" type="text" aria-label="Notebook filename and title" title="Notebook name (used when saving to device)" />
+        <span id="save-status" class="save-status">Saved</span>
+      </div>
+
+      <!-- Middle: Tools, Colors, Size, Paper White/Black Toggle -->
+      <div class="ed-group">
+        <div class="seg-control" role="group" aria-label="Tools">
+          <button class="tool-btn is-active" data-tool="pen" type="button" title="Pressure Pen (P)">Pen</button>
+          <button class="tool-btn" data-tool="highlighter" type="button" title="Highlighter (H)">Highlight</button>
+          <button class="tool-btn" data-tool="eraser" type="button" title="Eraser (E)">Eraser</button>
+          <button class="tool-btn" data-tool="text" type="button" title="Tap inside bordered page to add a Text Block (T)">Text</button>
+        </div>
+
+        <div class="ed-divider"></div>
+
+        <div class="swatch-row" role="group" aria-label="Ink Colors">
+          <button class="swatch-btn is-active" data-color="adaptive" type="button"
+            title="Adaptive Black/White (swaps #000 ↔ #fff between White & Black paper)"
+            style="background: linear-gradient(135deg, #000000 50%, #ffffff 50%);"></button>
+          <button class="swatch-btn" data-color="#00ff00" type="button"
+            title="Pure Green rgb(0,255,0) — stays exact green in both modes"
+            style="background: #00ff00;"></button>
+          <button class="swatch-btn" data-color="#2563eb" type="button"
+            title="Blue — stays blue in both modes"
+            style="background: #2563eb;"></button>
+          <button class="swatch-btn" data-color="#ef4444" type="button"
+            title="Red — stays red in both modes"
+            style="background: #ef4444;"></button>
+          <button class="swatch-btn" data-color="#f59e0b" type="button"
+            title="Amber — stays amber in both modes"
+            style="background: #f59e0b;"></button>
+          <button class="swatch-btn" data-color="#06b6d4" type="button"
+            title="Cyan — stays cyan in both modes"
+            style="background: #06b6d4;"></button>
+        </div>
+
+        <div class="ed-divider"></div>
+
+        <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ui-muted);">
+          Size
+          <input id="ed-size" type="range" min="1.5" max="20" step="0.5" value="4" style="width:60px;" />
+        </label>
+
+        <div class="ed-divider"></div>
+
+        <!-- Independent Bordered Paper Mode Toggle (White Paper ↔ Black Paper) -->
+        <button id="btn-toggle-paper" class="paper-toggle-btn" type="button" title="Flip ONLY the bordered draw/type page between White (#fff) and Black (#000)">
+          <span id="paper-toggle-dot" class="paper-dot" style="background:#ffffff;"></span>
+          <span id="paper-toggle-label">White Paper</span>
         </button>
       </div>
 
-      <!-- Color Swatches (desktop) -->
-      <div class="hidden sm:flex items-center gap-1.5 pl-1" role="group" aria-label="Ink colors" id="color-swatches">
-        <button type="button" data-color="auto" title="Auto Ink (adapts to paper)"
-          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105"
-          style="background: linear-gradient(135deg, #18181b 50%, #f4f4f5 50%);"></button>
-        <button type="button" data-color="#2563eb" title="Cobalt Blue"
-          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#2563eb;"></button>
-        <button type="button" data-color="#ef4444" title="Crimson Red"
-          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#ef4444;"></button>
-        <button type="button" data-color="#16a34a" title="Forest Green"
-          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#16a34a;"></button>
-        <button type="button" data-color="#f59e0b" title="Amber"
-          class="swatch-btn w-6 h-6 rounded-full border-2 transition-transform hover:scale-105" style="background:#f59e0b;"></button>
-      </div>
+      <!-- Right: Pressure Gate, Undo/Redo, Save File to Device, PNG -->
+      <div class="ed-group">
+        <button id="btn-pressure-drawer" class="pressure-pill" type="button" title="Honor Choice Pencil Pressure Gate & Calibration">
+          <span id="status-dot" class="status-dot"></span>
+          <span id="hud-p">0.00 / 0.32</span>
+        </button>
 
-      <!-- Quick Size Control (desktop) -->
-      <label class="hidden lg:flex items-center gap-2 pl-2 border-l border-subtle text-xs text-muted">
-        <span>Size</span>
-        <input id="quick-size" type="range" min="1.5" max="24" step="0.5" value="4.5" class="w-20" />
-        <span id="quick-size-val" class="font-mono tabular-nums w-8 text-fg">4.5</span>
-      </label>
-    </div>
-
-    <!-- Right: Live Pressure Pill + Actions -->
-    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-      <button id="toggle-pressure-panel" type="button" title="Pressure threshold & calibration"
-        class="btn-surface flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition-colors text-xs">
-        <span id="status-dot" class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--muted-foreground);"></span>
-        <div class="flex items-center gap-1 font-mono tabular-nums">
-          <span class="text-muted hidden sm:inline">P:</span>
-          <span id="hud-raw-p" class="font-semibold text-fg">0.00</span>
-          <span class="text-muted">/</span>
-          <span id="hud-thresh" class="text-primary-color font-semibold">0.28</span>
-        </div>
-        <div class="hidden sm:block relative w-16 h-2 rounded-full card-bg border border-subtle overflow-hidden">
-          <div id="hud-bar-fill" class="h-full w-0" style="background-color: var(--primary);"></div>
-          <div id="hud-bar-marker" class="absolute top-0 bottom-0 w-0.5" style="left: 28%; background-color: var(--warning);"></div>
-        </div>
-        <svg class="w-3.5 h-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
-          <circle cx="12" cy="12" r="3"/>
-        </svg>
-      </button>
-
-      <div class="flex items-center gap-1">
-        <button id="btn-undo" type="button" title="Undo (Ctrl+Z)" disabled
-          class="btn-surface p-1.5 rounded-lg disabled:opacity-40 transition-colors">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btn-undo" class="btn-icon" type="button" title="Undo (Ctrl+Z)" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
           </svg>
         </button>
-        <button id="btn-redo" type="button" title="Redo (Ctrl+Y)" disabled
-          class="btn-surface p-1.5 rounded-lg disabled:opacity-40 transition-colors">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btn-redo" class="btn-icon" type="button" title="Redo (Ctrl+Y)" disabled>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/>
           </svg>
         </button>
-        <button id="btn-clear" type="button" title="Clear Current Page"
-          class="btn-danger-hover p-1.5 rounded-lg transition-colors">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+        <button id="btn-save-file" class="btn" type="button" style="padding:5px 9px;font-size:12px;" title="Save this notebook file to your device">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
           </svg>
+          Save
         </button>
-        <button id="btn-export" type="button" title="Export Current Page as PNG"
-          class="primary-bg px-2.5 py-1.5 rounded-lg text-xs font-medium hover:opacity-90 transition-opacity flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-          </svg>
-          <span class="hidden sm:inline">PNG</span>
-        </button>
+        <button id="btn-export-png" class="btn btn-primary" type="button" style="padding:5px 9px;font-size:12px;" title="Export current page as PNG">PNG</button>
+      </div>
+    </header>
+
+    <div class="ed-body">
+      <!-- Left Sidebar: Topics & Pages -->
+      <aside id="topics-sidebar" class="topics-sidebar">
+        <div class="topics-header">
+          <h3>Topics &amp; Pages</h3>
+          <button id="btn-add-page" class="btn btn-primary" type="button" style="padding:4px 9px;font-size:12px;">+ Page</button>
+        </div>
+        <div style="padding:8px 10px 0;">
+          <input id="topic-filter" class="input" type="search" placeholder="Filter topics..." style="padding:6px 9px;font-size:12px;" />
+        </div>
+        <div id="topics-list" class="topics-list"></div>
+      </aside>
+
+      <!-- Center Workspace with the Bordered Draw & Type Page -->
+      <main class="stage-wrap">
+        <section id="page-sheet" class="page-sheet" data-paper="white" aria-label="Bordered drawing and typing page">
+          <div class="page-headline-bar">
+            <input id="page-headline-input" type="text" placeholder="Type topic headline (e.g. Circuit Analysis)..." />
+            <span id="page-badge-label" class="page-badge-label">Page 1 / 1</span>
+          </div>
+
+          <div id="page-canvas-area" class="page-canvas-area draw-mode-active">
+            <canvas id="draw-canvas"></canvas>
+            <div id="text-blocks-layer"></div>
+          </div>
+        </section>
+
+        <!-- Honor Choice Pencil Pressure Gate & Calibration Drawer -->
+        <aside id="pressure-drawer" class="drawer hidden" aria-label="Pressure Gate Settings">
+          <div class="drawer-head">
+            <div>
+              <h3>Honor Pencil Pressure Gate</h3>
+              <p>Hover rejection, smoothing &amp; calibration</p>
+            </div>
+            <button id="btn-close-pressure" class="btn-ghost" type="button" aria-label="Close">✕</button>
+          </div>
+          <div class="drawer-body">
+            <!-- Live Telemetry -->
+            <div class="drawer-section">
+              <div class="field-label">
+                <span>Live Signal</span>
+                <strong id="tel-state">Idle</strong>
+              </div>
+              <div class="meter-bar">
+                <div id="meter-deadzone" class="meter-deadzone" style="width:32%;"></div>
+                <div id="meter-fill" class="meter-fill"></div>
+              </div>
+              <div class="tel-grid">
+                <div class="tel-box"><div class="k">Raw P</div><div id="tel-raw" class="v">0.000</div></div>
+                <div class="tel-box"><div class="k">Peak Hover</div><div id="tel-hover" class="v">—</div></div>
+                <div class="tel-box"><div class="k">Type</div><div id="tel-type" class="v">—</div></div>
+              </div>
+            </div>
+
+            <!-- Threshold & Anti-Glitch Sliders -->
+            <div class="drawer-section">
+              <div class="field-label">
+                <strong style="font-family:inherit;">Threshold &amp; Smoothing</strong>
+                <button id="btn-reset-honor" class="link-btn" type="button">Default (0.32)</button>
+              </div>
+              <div class="field-row">
+                <div class="field-label">
+                  <label for="slider-thresh">Start Threshold</label>
+                  <strong id="val-thresh">0.32</strong>
+                </div>
+                <input id="slider-thresh" type="range" min="0.00" max="0.80" step="0.01" value="0.32" />
+              </div>
+
+              <div class="field-row">
+                <div class="field-label">
+                  <label for="slider-hyst">Release Hysteresis</label>
+                  <strong id="val-hyst">0.04</strong>
+                </div>
+                <input id="slider-hyst" type="range" min="0.00" max="0.15" step="0.01" value="0.04" />
+              </div>
+
+              <div class="field-row">
+                <div class="field-label">
+                  <label for="slider-stab">Stabilization</label>
+                  <strong id="val-stab">4 / 10</strong>
+                </div>
+                <input id="slider-stab" type="range" min="0" max="10" step="1" value="4" />
+              </div>
+
+              <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;">
+                <span>Pen-Only Palm Rejection</span>
+                <input id="chk-pen-only" type="checkbox" checked />
+              </label>
+            </div>
+
+            <!-- 2-Step Guided Calibration -->
+            <div class="drawer-section">
+              <div class="field-label">
+                <strong style="font-family:inherit;">2-Step Auto-Calibrate</strong>
+                <span id="cal-status">Optional</span>
+              </div>
+              <div class="cal-grid">
+                <button id="btn-cal-hover" class="cal-btn" type="button">
+                  <div style="font-weight:600;">1. Hover</div>
+                  <div id="cal-hover-val" class="sub">Tap &amp; hover</div>
+                </button>
+                <button id="btn-cal-touch" class="cal-btn" type="button">
+                  <div style="font-weight:600;">2. Touch</div>
+                  <div id="cal-touch-val" class="sub">Tap &amp; touch</div>
+                </button>
+              </div>
+              <button id="btn-cal-apply" class="btn btn-primary" type="button" disabled style="width:100%;font-size:12px;">
+                Apply Calibrated Threshold
+              </button>
+            </div>
+
+            <!-- Page Options -->
+            <div class="drawer-section">
+              <div class="field-row">
+                <div class="field-label"><label for="sel-guide">Page Guide Pattern</label></div>
+                <select id="sel-guide" class="input">
+                  <option value="dots" selected>Dot Grid</option>
+                  <option value="ruled">Ruled Lines</option>
+                  <option value="blank">Blank</option>
+                </select>
+              </div>
+              <button id="btn-clear-page" class="btn btn-danger" type="button">Clear Current Page (Undoable)</button>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       CREATE / EDIT NOTEBOOK MODAL (NAME + COVER PAGE PICKER)
+       ============================================================ -->
+  <div id="create-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="create-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="create-modal-title">Create New Notebook</h2>
+        <button id="btn-close-create" class="btn-ghost" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-row">
+          <label for="new-nb-title" style="font-size:12px;font-weight:600;">Notebook Name / Topic (used as file name)</label>
+          <input id="new-nb-title" class="input" type="text" placeholder="e.g. Circuit, Math Notes, Physics..." />
+        </div>
+
+        <div id="first-headline-row" class="field-row">
+          <label for="new-nb-headline" style="font-size:12px;font-weight:600;">First Page Headline (optional)</label>
+          <input id="new-nb-headline" class="input" type="text" placeholder="e.g. Ohm's Law & Series Circuits" />
+        </div>
+
+        <div class="field-row">
+          <span style="font-size:12px;font-weight:600;">Cover Page Color</span>
+          <div id="cover-picker" class="cover-picker"></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="field-row">
+            <label for="new-nb-paper" style="font-size:12px;font-weight:600;">Paper Mode</label>
+            <select id="new-nb-paper" class="input">
+              <option value="white">White Paper (#fff)</option>
+              <option value="black">Black Paper (#000)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="new-nb-guide" style="font-size:12px;font-weight:600;">Page Guide</label>
+            <select id="new-nb-guide" class="input">
+              <option value="dots">Dot Grid</option>
+              <option value="ruled">Ruled Lines</option>
+              <option value="blank">Blank</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-cancel-create" class="btn" type="button">Cancel</button>
+        <button id="btn-confirm-create" class="btn btn-primary" type="button">Create Notebook</button>
       </div>
     </div>
-  </header>
+  </div>
 
-  <!-- Main Workspace -->
-  <main class="relative flex-1 w-full min-h-0 overflow-hidden">
-    <canvas id="draw-canvas" class="w-full h-full"></canvas>
-
-    <!-- Subtle Empty Hint -->
-    <div id="empty-hint" class="pointer-events-none absolute inset-0 flex items-center justify-center p-6 pb-16 transition-opacity duration-300">
-      <div class="hint-card max-w-sm text-center space-y-2 backdrop-blur-sm rounded-xl px-5 py-4 shadow-sm">
-        <p id="hint-title" class="text-sm font-medium text-fg">Ready for Honor Choice Pencil</p>
-        <p id="hint-subtext" class="text-xs text-muted leading-relaxed">
-          Pen-only palm rejection is active. Hover input below <span class="font-mono text-fg">0.28</span> pressure is ignored; nib contact above <span class="font-mono text-fg">0.28</span> rescales smoothly to <span class="font-mono text-fg">0–100%</span>.
-        </p>
-      </div>
-    </div>
-
-    <!-- Floating Bottom Page Bar -->
-    <nav aria-label="Notebook pages" class="pointer-events-none absolute bottom-3 inset-x-0 flex justify-center px-3 z-20">
-      <div class="pointer-events-auto page-pill backdrop-blur-md rounded-full shadow-md px-1.5 py-1 flex items-center gap-1 text-xs">
-        <button id="btn-prev-page" type="button" title="Previous Page (PageUp)" disabled
-          class="btn-ghost p-1.5 rounded-full disabled:opacity-35 transition-colors">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="15 18 9 12 15 6"/>
-          </svg>
-        </button>
-
-        <button id="btn-pages-overview" type="button" title="View all pages"
-          class="btn-ghost px-2.5 py-1 rounded-full font-mono tabular-nums font-medium text-fg flex items-center gap-1.5 transition-colors">
-          <svg class="w-3.5 h-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
-          </svg>
-          <span id="page-indicator">Page 1 / 1</span>
-        </button>
-
-        <button id="btn-next-page" type="button" title="Next Page (PageDown)" disabled
-          class="btn-ghost p-1.5 rounded-full disabled:opacity-35 transition-colors">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="9 18 15 12 9 6"/>
-          </svg>
-        </button>
-
-        <div class="w-px h-4 mx-0.5" style="background-color: var(--border);"></div>
-
-        <button id="btn-add-page" type="button" title="Add New Page (Alt+N)"
-          class="primary-bg px-2.5 py-1 rounded-full font-medium hover:opacity-90 transition-opacity flex items-center gap-1">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-          <span>New</span>
-        </button>
-      </div>
-    </nav>
-
-    <!-- Pages Overview Popover -->
-    <section id="pages-popover" aria-label="Pages overview"
-      class="hidden absolute bottom-16 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-lg max-h-[60vh] card-bg text-fg border border-subtle rounded-xl shadow-xl flex-col overflow-hidden z-30">
-      <div class="px-4 py-2.5 border-b border-subtle flex items-center justify-between gap-2 shrink-0">
-        <div>
-          <h2 class="text-sm font-semibold text-fg">Pages</h2>
-          <p id="pages-summary" class="text-xs text-muted">1 page · Auto-saved locally</p>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button id="btn-export-all" type="button" title="Export all pages as one vertical PNG"
-            class="btn-surface px-2.5 py-1 rounded-lg text-xs font-medium transition-colors">
-            Export All PNG
-          </button>
-          <button id="btn-add-page-modal" type="button"
-            class="primary-bg px-2.5 py-1 rounded-lg text-xs font-medium hover:opacity-90 transition-opacity">
-            + Page
-          </button>
-          <button id="close-pages-popover" type="button" aria-label="Close pages"
-            class="btn-ghost p-1 rounded-md transition-colors">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <div id="pages-grid" class="drawer-scroll flex-1 overflow-y-auto p-3 grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
-    </section>
-
-    <!-- Transient Toast (above floating page bar) -->
-    <div id="toast" class="pointer-events-none fixed bottom-16 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg card-bg border border-subtle shadow-md text-xs text-fg opacity-0 transition-opacity duration-200 z-40"></div>
-
-    <!-- Pressure & Calibration Drawer -->
-    <aside id="pressure-drawer" aria-label="Pressure Gate & Settings"
-      class="hidden absolute top-3 right-3 bottom-3 w-[calc(100%-1.5rem)] max-w-xs sm:max-w-sm card-bg text-fg border border-subtle rounded-xl shadow-lg flex-col overflow-hidden z-30">
-      <div class="px-4 py-3 border-b border-subtle flex items-center justify-between shrink-0">
-        <div>
-          <h2 class="text-sm font-semibold text-fg">Pressure Gate &amp; Calibration</h2>
-          <p class="text-xs text-muted">Hover rejection &amp; glitch smoothing</p>
-        </div>
-        <button id="close-drawer" type="button" aria-label="Close panel"
-          class="btn-ghost p-1 rounded-md transition-colors">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
-
-      <div class="drawer-scroll flex-1 overflow-y-auto p-4 space-y-5 text-xs">
-        <!-- Live Telemetry Meter -->
-        <section class="space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="font-medium text-fg">Live Stylus Signal</span>
-            <span id="panel-state-badge" class="secondary-bg text-secondary-fg px-2 py-0.5 rounded-full text-xs font-medium">Idle</span>
-          </div>
-
-          <div class="flex items-center justify-between font-mono text-xs tabular-nums text-muted">
-            <span id="meter-raw-label">Raw: 0.000</span>
-            <span id="meter-norm-label">Norm: 0.000</span>
-          </div>
-
-          <div class="relative h-3.5 rounded-full surface-bg border border-subtle overflow-hidden">
-            <div id="meter-deadzone" class="deadzone-tint absolute inset-y-0 left-0" style="width: 28%;"></div>
-            <div id="meter-release-line" class="release-line absolute inset-y-0 w-px" style="left: 24%;"></div>
-            <div id="meter-fill" class="absolute inset-y-0 left-0 w-0" style="background-color: var(--primary);"></div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2 pt-0.5 text-center font-mono tabular-nums">
-            <div class="surface-bg border border-subtle rounded-lg py-1.5 px-2">
-              <div class="text-muted">Type</div>
-              <div id="tel-type" class="font-semibold text-fg">—</div>
-            </div>
-            <div class="surface-bg border border-subtle rounded-lg py-1.5 px-2">
-              <div class="text-muted">Peak Hover</div>
-              <div id="tel-peak-hover" class="font-semibold text-fg">—</div>
-            </div>
-            <div class="surface-bg border border-subtle rounded-lg py-1.5 px-2">
-              <div class="text-muted">Coalesced</div>
-              <div id="tel-coalesced" class="font-semibold text-fg">0</div>
-            </div>
-          </div>
-        </section>
-
-        <!-- Pressure Threshold & Glitch Reduction Controls -->
-        <section class="space-y-3 pt-3 border-t border-subtle">
-          <div class="flex items-center justify-between">
-            <span class="font-medium text-fg">Threshold &amp; Anti-Glitch</span>
-            <button id="btn-reset-honor" type="button" class="text-link-color hover:underline font-medium">Honor Default (0.28)</button>
-          </div>
-
-          <div class="space-y-1">
-            <div class="flex justify-between">
-              <label for="slider-threshold" class="text-muted">Start Threshold</label>
-              <span id="val-threshold" class="font-mono tabular-nums font-semibold text-fg">0.28</span>
-            </div>
-            <input id="slider-threshold" type="range" min="0.00" max="0.80" step="0.01" value="0.28" class="w-full" />
-            <p class="text-muted">Pressures below this value are treated as hover and ignored.</p>
-          </div>
-
-          <div class="space-y-1">
-            <div class="flex justify-between">
-              <label for="slider-hysteresis" class="text-muted">Release Hysteresis</label>
-              <span id="val-hysteresis" class="font-mono tabular-nums font-semibold text-fg">0.04</span>
-            </div>
-            <input id="slider-hysteresis" type="range" min="0.00" max="0.15" step="0.01" value="0.04" class="w-full" />
-            <p class="text-muted">Ends stroke at <span id="val-release-at" class="font-mono text-fg">0.24</span> to prevent dashed breaks. Set to 0.00 for strict single-threshold mode.</p>
-          </div>
-
-          <div class="space-y-1">
-            <div class="flex justify-between">
-              <label for="slider-stabilizer" class="text-muted">Stroke Stabilization</label>
-              <span id="val-stabilizer" class="font-mono tabular-nums font-semibold text-fg">4 / 10</span>
-            </div>
-            <input id="slider-stabilizer" type="range" min="0" max="10" step="1" value="4" class="w-full" />
-            <p class="text-muted">Smooths diagonal digitizer wobble and jitter without slowing fast handwriting.</p>
-          </div>
-
-          <label class="flex items-center justify-between gap-3 pt-1 cursor-pointer">
-            <div>
-              <div class="font-medium text-fg">Pen-Only Palm Rejection</div>
-              <div class="text-muted">Ignore touch/palm &amp; mouse (<code class="font-mono text-fg">pointerType === 'pen'</code>)</div>
-            </div>
-            <input id="chk-pen-only" type="checkbox" checked class="w-4 h-4 shrink-0" />
-          </label>
-        </section>
-
-        <!-- 2-Step Guided Calibration -->
-        <section class="space-y-2.5 pt-3 border-t border-subtle">
-          <div class="flex items-center justify-between">
-            <span class="font-medium text-fg">Auto-Calibrate Pencil</span>
-            <span id="cal-status" class="text-muted">Optional</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-cal-hover" type="button"
-              class="btn-surface px-2.5 py-2 rounded-lg text-left transition-colors">
-              <div class="font-medium text-fg">1. Sample Hover</div>
-              <div id="cal-hover-val" class="font-mono text-muted mt-0.5">Not measured</div>
-            </button>
-            <button id="btn-cal-touch" type="button"
-              class="btn-surface px-2.5 py-2 rounded-lg text-left transition-colors">
-              <div class="font-medium text-fg">2. Sample Touch</div>
-              <div id="cal-touch-val" class="font-mono text-muted mt-0.5">Not measured</div>
-            </button>
-          </div>
-          <button id="btn-cal-apply" type="button" disabled
-            class="primary-bg w-full py-1.5 rounded-lg font-medium disabled:opacity-40 transition-opacity">
-            Apply Calibrated Threshold
-          </button>
-        </section>
-
-        <!-- Brush & Paper Controls -->
-        <section class="space-y-3 pt-3 border-t border-subtle">
-          <span class="font-medium text-fg block">Ink &amp; Paper</span>
-
-          <div class="flex sm:hidden items-center justify-between gap-2">
-            <span class="text-muted">Color</span>
-            <div class="flex items-center gap-2" id="mobile-color-swatches">
-              <button type="button" data-color="auto" class="swatch-btn w-6 h-6 rounded-full border-2" style="background: linear-gradient(135deg, #18181b 50%, #f4f4f5 50%);"></button>
-              <button type="button" data-color="#2563eb" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#2563eb;"></button>
-              <button type="button" data-color="#ef4444" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#ef4444;"></button>
-              <button type="button" data-color="#16a34a" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#16a34a;"></button>
-              <button type="button" data-color="#f59e0b" class="swatch-btn w-6 h-6 rounded-full border-2" style="background:#f59e0b;"></button>
-            </div>
-          </div>
-
-          <div class="space-y-1">
-            <div class="flex justify-between">
-              <label for="panel-size" class="text-muted">Stroke Width</label>
-              <span id="panel-size-val" class="font-mono tabular-nums font-semibold text-fg">4.5 px</span>
-            </div>
-            <input id="panel-size" type="range" min="1.5" max="24" step="0.5" value="4.5" class="w-full" />
-          </div>
-
-          <div class="space-y-1">
-            <div class="flex justify-between">
-              <label for="slider-min-width" class="text-muted">Min Light-Touch Ratio</label>
-              <span id="val-min-width" class="font-mono tabular-nums font-semibold text-fg">25%</span>
-            </div>
-            <input id="slider-min-width" type="range" min="0.05" max="0.80" step="0.05" value="0.25" class="w-full" />
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label for="select-paper-theme" class="block text-muted mb-1">Paper Tone</label>
-              <select id="select-paper-theme" class="w-full px-2 py-1.5 rounded-lg border border-subtle">
-                <option value="auto">Match System Theme</option>
-                <option value="white">Crisp White</option>
-                <option value="cream">Warm Cream</option>
-                <option value="dark">Dark Slate</option>
-              </select>
-            </div>
-            <div>
-              <label for="select-paper-guide" class="block text-muted mb-1">Guide Pattern</label>
-              <select id="select-paper-guide" class="w-full px-2 py-1.5 rounded-lg border border-subtle">
-                <option value="blank">Blank</option>
-                <option value="dots" selected>Dot Grid</option>
-                <option value="ruled">Ruled Lines</option>
-              </select>
-            </div>
-          </div>
-        </section>
-      </div>
-    </aside>
-  </main>
+  <input id="file-import-input" type="file" accept=".json,.honornotes.json,application/json" class="hidden" />
+  <div id="toast"></div>
 
   <script>
     (() => {
       // ============================================================
-      // 1. State, Notebook Pages & Persistence
+      // 1. Constants, Cover Presets & IndexedDB Storage
       // ============================================================
-      const SETTINGS_KEY = 'honor_pencil_pad_settings_v2';
-      const NOTEBOOK_KEY = 'honor_pencil_pad_notebook_v1';
+      const LOGICAL_W = 820;
+      const LOGICAL_H = 1000;
+      const DB_NAME = 'HonorNotesDB_v1';
+      const DB_STORE = 'state';
+      const SETTINGS_KEY = 'honor_notes_settings_v1';
 
-      const state = {
-        threshold: 0.28,       // Safely between 0.16 (hover) and 0.50 (touch)
-        hysteresis: 0.04,      // Release threshold = threshold - hysteresis
-        stabilization: 4,      // 0..10 adaptive smoothing to kill diagonal wobble
-        penOnly: true,         // Built-in palm rejection (pointerType === 'pen')
-        tool: 'pen',           // 'pen' | 'highlighter' | 'eraser'
-        color: 'auto',         // 'auto' or hex string
-        baseSize: 4.5,
-        minWidthRatio: 0.25,
-        paperTheme: 'auto',    // 'auto' | 'white' | 'cream' | 'dark'
-        paperGuide: 'dots',    // 'blank' | 'dots' | 'ruled'
+      const COVERS = [
+        { id: 'cobalt', name: 'Cobalt', bg: 'linear-gradient(145deg, #1d4ed8, #1e3a8a)' },
+        { id: 'emerald', name: 'Emerald', bg: 'linear-gradient(145deg, #047857, #064e3b)' },
+        { id: 'terracotta', name: 'Terracotta', bg: 'linear-gradient(145deg, #c2410c, #7c2d12)' },
+        { id: 'midnight', name: 'Midnight', bg: 'linear-gradient(145deg, #1e293b, #090d16)' },
+        { id: 'amber', name: 'Amber', bg: 'linear-gradient(145deg, #b45309, #78350f)' },
+        { id: 'crimson', name: 'Crimson', bg: 'linear-gradient(145deg, #be123c, #881337)' },
+      ];
+
+      const settings = {
+        threshold: 0.32,     // Safely above 0.278 hover peak observed on Honor Choice Pencil
+        hysteresis: 0.04,
+        stabilization: 4,
+        penOnly: true,
+        tool: 'pen',
+        color: 'adaptive',   // 'adaptive' (#000 on white paper <-> #fff on black paper) or fixed hex
+        baseSize: 4,
       };
 
       try {
-        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
-        if (saved && typeof saved === 'object') Object.assign(state, saved);
+        const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+        if (s && typeof s === 'object') Object.assign(settings, s);
       } catch (_) {}
 
       function saveSettings() {
-        try {
-          localStorage.setItem(SETTINGS_KEY, JSON.stringify(state));
-        } catch (_) {}
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
       }
 
-      function createEmptyPage() {
+      let dbPromise = null;
+      function openDB() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve) => {
+          if (!window.indexedDB) return resolve(null);
+          try {
+            const req = indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (_) { resolve(null); }
+        });
+        return dbPromise;
+      }
+
+      async function persistLibrary(data) {
+        const db = await openDB();
+        if (db) {
+          try {
+            await new Promise((res, rej) => {
+              const tx = db.transaction(DB_STORE, 'readwrite');
+              tx.objectStore(DB_STORE).put(data, 'library');
+              tx.oncomplete = res;
+              tx.onerror = rej;
+            });
+            return;
+          } catch (_) {}
+        }
+        try { localStorage.setItem('honor_notes_library_fallback', JSON.stringify(data)); } catch (_) {}
+      }
+
+      async function loadLibrary() {
+        const db = await openDB();
+        if (db) {
+          try {
+            const val = await new Promise((res) => {
+              const tx = db.transaction(DB_STORE, 'readonly');
+              const req = tx.objectStore(DB_STORE).get('library');
+              req.onsuccess = () => res(req.result || null);
+              req.onerror = () => res(null);
+            });
+            if (val && Array.isArray(val.notebooks)) return val;
+          } catch (_) {}
+        }
+        try {
+          const raw = JSON.parse(localStorage.getItem('honor_notes_library_fallback') || 'null');
+          if (raw && Array.isArray(raw.notebooks)) return raw;
+        } catch (_) {}
+        return null;
+      }
+
+      function createPage(headline = '') {
         return {
-          id: `pg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          id: `pg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          headline,
           strokes: [],
+          textBlocks: [],
           redoStack: [],
           clearedBackup: null,
         };
       }
 
-      let pages = [createEmptyPage()];
-      let currentPageIndex = 0;
-
-      function currentPage() {
-        return pages[currentPageIndex];
-      }
-
-      const TOOL_TO_CODE = { pen: 'p', highlighter: 'h', eraser: 'e' };
-      const CODE_TO_TOOL = { p: 'pen', h: 'highlighter', e: 'eraser' };
-
-      function serializeStroke(s) {
+      function createNotebook({ title, firstHeadline, coverId, paperMode, guide }) {
         return {
-          t: TOOL_TO_CODE[s.tool] || 'p',
-          c: s.color,
-          s: s.baseSize,
-          m: s.minWidthRatio,
-          pts: s.points.map((pt) => [
-            Math.round(pt.x * 10) / 10,
-            Math.round(pt.y * 10) / 10,
-            Math.round(pt.p * 1000) / 1000,
-          ]),
+          id: `nb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          title: (title || 'Untitled Notebook').trim(),
+          coverId: coverId || 'cobalt',
+          paperMode: paperMode || 'white',
+          guide: guide || 'dots',
+          updatedAt: Date.now(),
+          pages: [createPage(firstHeadline || '')],
         };
       }
 
-      function deserializeStroke(raw) {
-        return {
-          tool: CODE_TO_TOOL[raw.t] || 'pen',
-          color: raw.c || 'auto',
-          baseSize: typeof raw.s === 'number' ? raw.s : 4.5,
-          minWidthRatio: typeof raw.m === 'number' ? raw.m : 0.25,
-          points: Array.isArray(raw.pts)
-            ? raw.pts.map((p) => ({ x: p[0], y: p[1], p: p[2] }))
-            : [],
-        };
-      }
-
-      function loadNotebook() {
-        try {
-          const raw = JSON.parse(localStorage.getItem(NOTEBOOK_KEY) || 'null');
-          if (raw && Array.isArray(raw.pages) && raw.pages.length > 0) {
-            pages = raw.pages.map((pg) => ({
-              id: pg.id || createEmptyPage().id,
-              strokes: Array.isArray(pg.strokes) ? pg.strokes.map(deserializeStroke) : [],
-              redoStack: [],
-              clearedBackup: null,
-            }));
-            currentPageIndex = Math.max(0, Math.min(raw.currentPageIndex || 0, pages.length - 1));
-          }
-        } catch (_) {}
-      }
-
-      let saveNotebookTimer = null;
-      let quotaWarned = false;
-      function saveNotebookSoon() {
-        clearTimeout(saveNotebookTimer);
-        saveNotebookTimer = setTimeout(() => {
-          try {
-            const payload = {
-              currentPageIndex,
-              pages: pages.map((pg) => ({
-                id: pg.id,
-                strokes: pg.strokes.map(serializeStroke),
-              })),
-            };
-            localStorage.setItem(NOTEBOOK_KEY, JSON.stringify(payload));
-          } catch (_) {
-            if (!quotaWarned) {
-              quotaWarned = true;
-              showToast('Browser storage full — export PNGs to keep backups');
-            }
-          }
-        }, 250);
-      }
-
-      loadNotebook();
+      let library = { notebooks: [] };
+      let activeNotebookId = null;
+      let activePageIndex = 0;
+      let editingNotebookId = null;
 
       let currentStroke = null;
       let isDrawing = false;
       let activePointerId = null;
       let lastPointTime = 0;
-
       let peakHoverSeen = 0;
+      let compositeScheduled = false;
+      let saveTimer = null;
+
+      // 2-step calibration state
       let calMode = null;
       let calHoverPeak = null;
       let calTouchSamples = [];
-      let lastPalmToastAt = 0;
-      let compositeScheduled = false;
+
+      function getActiveNotebook() {
+        return library.notebooks.find((n) => n.id === activeNotebookId) || null;
+      }
+      function getActivePage() {
+        const nb = getActiveNotebook();
+        if (!nb) return null;
+        return nb.pages[activePageIndex] || nb.pages[0];
+      }
+
+      function scheduleSaveLibrary() {
+        const nb = getActiveNotebook();
+        if (nb) nb.updatedAt = Date.now();
+        if (saveStatus) saveStatus.textContent = 'Saving...';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(async () => {
+          const clean = {
+            notebooks: library.notebooks.map((n) => ({
+              ...n,
+              pages: n.pages.map((p) => ({
+                id: p.id,
+                headline: p.headline,
+                strokes: p.strokes,
+                textBlocks: p.textBlocks,
+              })),
+            })),
+          };
+          await persistLibrary(clean);
+          if (saveStatus) saveStatus.textContent = 'Saved ✓';
+        }, 260);
+      }
 
       // ============================================================
-      // 2. DOM & Canvas Layer References
+      // 2. DOM References
       // ============================================================
+      const libraryView = document.getElementById('library-view');
+      const editorView = document.getElementById('editor-view');
+      const libSearch = document.getElementById('lib-search');
+      const libCount = document.getElementById('lib-count');
+      const notebookGrid = document.getElementById('notebook-grid');
+
+      const btnOpenCreate = document.getElementById('btn-open-create');
+      const btnImportFile = document.getElementById('btn-import-file');
+      const btnBackupAll = document.getElementById('btn-backup-all');
+      const fileImportInput = document.getElementById('file-import-input');
+
+      const createModal = document.getElementById('create-modal');
+      const createModalTitle = document.getElementById('create-modal-title');
+      const firstHeadlineRow = document.getElementById('first-headline-row');
+      const btnCloseCreate = document.getElementById('btn-close-create');
+      const btnCancelCreate = document.getElementById('btn-cancel-create');
+      const btnConfirmCreate = document.getElementById('btn-confirm-create');
+      const newNbTitle = document.getElementById('new-nb-title');
+      const newNbHeadline = document.getElementById('new-nb-headline');
+      const newNbPaper = document.getElementById('new-nb-paper');
+      const newNbGuide = document.getElementById('new-nb-guide');
+      const coverPicker = document.getElementById('cover-picker');
+
+      const btnBackLib = document.getElementById('btn-back-lib');
+      const btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
+      const edNbName = document.getElementById('ed-nb-name');
+      const saveStatus = document.getElementById('save-status');
+      const topicsSidebar = document.getElementById('topics-sidebar');
+      const topicFilter = document.getElementById('topic-filter');
+      const topicsList = document.getElementById('topics-list');
+      const btnAddPage = document.getElementById('btn-add-page');
+
+      const pageSheet = document.getElementById('page-sheet');
+      const pageHeadlineInput = document.getElementById('page-headline-input');
+      const pageBadgeLabel = document.getElementById('page-badge-label');
+      const pageCanvasArea = document.getElementById('page-canvas-area');
       const canvas = document.getElementById('draw-canvas');
       const ctx = canvas.getContext('2d');
+      const textBlocksLayer = document.getElementById('text-blocks-layer');
 
       const bgCanvas = document.createElement('canvas');
       const bgCtx = bgCanvas.getContext('2d');
       const inkCanvas = document.createElement('canvas');
       const inkCtx = inkCanvas.getContext('2d');
 
-      const emptyHint = document.getElementById('empty-hint');
-      const hintTitle = document.getElementById('hint-title');
-      const hintSubtext = document.getElementById('hint-subtext');
-      const toastEl = document.getElementById('toast');
+      const toolBtns = document.querySelectorAll('.tool-btn');
+      const swatchBtns = document.querySelectorAll('.swatch-btn');
+      const edSize = document.getElementById('ed-size');
+      const btnTogglePaper = document.getElementById('btn-toggle-paper');
+      const paperToggleDot = document.getElementById('paper-toggle-dot');
+      const paperToggleLabel = document.getElementById('paper-toggle-label');
 
-      const drawer = document.getElementById('pressure-drawer');
-      const btnToggleDrawer = document.getElementById('toggle-pressure-panel');
-      const btnCloseDrawer = document.getElementById('close-drawer');
-
-      const btnPrevPage = document.getElementById('btn-prev-page');
-      const btnNextPage = document.getElementById('btn-next-page');
-      const btnAddPage = document.getElementById('btn-add-page');
-      const btnPagesOverview = document.getElementById('btn-pages-overview');
-      const pageIndicator = document.getElementById('page-indicator');
-
-      const pagesPopover = document.getElementById('pages-popover');
-      const pagesSummary = document.getElementById('pages-summary');
-      const pagesGrid = document.getElementById('pages-grid');
-      const btnClosePages = document.getElementById('close-pages-popover');
-      const btnAddPageModal = document.getElementById('btn-add-page-modal');
-      const btnExportAll = document.getElementById('btn-export-all');
-
+      const btnPressureDrawer = document.getElementById('btn-pressure-drawer');
+      const btnClosePressure = document.getElementById('btn-close-pressure');
+      const pressureDrawer = document.getElementById('pressure-drawer');
       const statusDot = document.getElementById('status-dot');
-      const hudRawP = document.getElementById('hud-raw-p');
-      const hudThresh = document.getElementById('hud-thresh');
-      const hudBarFill = document.getElementById('hud-bar-fill');
-      const hudBarMarker = document.getElementById('hud-bar-marker');
-
-      const panelStateBadge = document.getElementById('panel-state-badge');
-      const meterDeadzone = document.getElementById('meter-deadzone');
-      const meterReleaseLine = document.getElementById('meter-release-line');
-      const meterFill = document.getElementById('meter-fill');
-      const meterRawLabel = document.getElementById('meter-raw-label');
-      const meterNormLabel = document.getElementById('meter-norm-label');
+      const hudP = document.getElementById('hud-p');
+      const telState = document.getElementById('tel-state');
+      const telRaw = document.getElementById('tel-raw');
+      const telHover = document.getElementById('tel-hover');
       const telType = document.getElementById('tel-type');
-      const telPeakHover = document.getElementById('tel-peak-hover');
-      const telCoalesced = document.getElementById('tel-coalesced');
-
-      const sliderThreshold = document.getElementById('slider-threshold');
-      const valThreshold = document.getElementById('val-threshold');
-      const sliderHysteresis = document.getElementById('slider-hysteresis');
-      const valHysteresis = document.getElementById('val-hysteresis');
-      const valReleaseAt = document.getElementById('val-release-at');
-      const sliderStabilizer = document.getElementById('slider-stabilizer');
-      const valStabilizer = document.getElementById('val-stabilizer');
+      const meterDeadzone = document.getElementById('meter-deadzone');
+      const meterFill = document.getElementById('meter-fill');
+      const sliderThresh = document.getElementById('slider-thresh');
+      const valThresh = document.getElementById('val-thresh');
+      const sliderHyst = document.getElementById('slider-hyst');
+      const valHyst = document.getElementById('val-hyst');
+      const sliderStab = document.getElementById('slider-stab');
+      const valStab = document.getElementById('val-stab');
       const chkPenOnly = document.getElementById('chk-pen-only');
       const btnResetHonor = document.getElementById('btn-reset-honor');
-
       const btnCalHover = document.getElementById('btn-cal-hover');
       const btnCalTouch = document.getElementById('btn-cal-touch');
       const btnCalApply = document.getElementById('btn-cal-apply');
       const calHoverVal = document.getElementById('cal-hover-val');
       const calTouchVal = document.getElementById('cal-touch-val');
       const calStatus = document.getElementById('cal-status');
-
-      const quickSize = document.getElementById('quick-size');
-      const quickSizeVal = document.getElementById('quick-size-val');
-      const panelSize = document.getElementById('panel-size');
-      const panelSizeVal = document.getElementById('panel-size-val');
-      const sliderMinWidth = document.getElementById('slider-min-width');
-      const valMinWidth = document.getElementById('val-min-width');
-      const selectPaperTheme = document.getElementById('select-paper-theme');
-      const selectPaperGuide = document.getElementById('select-paper-guide');
+      const selGuide = document.getElementById('sel-guide');
+      const btnClearPage = document.getElementById('btn-clear-page');
 
       const btnUndo = document.getElementById('btn-undo');
       const btnRedo = document.getElementById('btn-redo');
-      const btnClear = document.getElementById('btn-clear');
-      const btnExport = document.getElementById('btn-export');
+      const btnSaveFile = document.getElementById('btn-save-file');
+      const btnExportPng = document.getElementById('btn-export-png');
+      const toastEl = document.getElementById('toast');
 
-      const toolBtns = document.querySelectorAll('.tool-btn');
-      const swatchBtns = document.querySelectorAll('.swatch-btn');
-
-      // ============================================================
-      // 3. Theme & Paper Palette Resolution
-      // ============================================================
-      function getCssVar(name, fallback) {
-        const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-        return val || fallback;
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 2400);
       }
 
-      function isHostLightTheme() {
-        if (document.documentElement.classList.contains('light')) return true;
-        if (document.documentElement.classList.contains('dark')) return false;
-        return !window.matchMedia || !window.matchMedia('(prefers-color-scheme: dark)').matches;
+      // ============================================================
+      // 3. Library Rendering & Search
+      // ============================================================
+      function getCoverBg(coverId) {
+        const found = COVERS.find((c) => c.id === coverId);
+        return found ? found.bg : COVERS[0].bg;
       }
 
-      function getPaperPalette() {
-        const mode = state.paperTheme;
-        if (mode === 'white') {
-          return { bg: '#ffffff', guide: 'rgba(15, 23, 42, 0.14)', autoInk: '#111827' };
+      function formatDate(ts) {
+        try {
+          return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        } catch (_) { return ''; }
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      function renderLibrary() {
+        const q = (libSearch.value || '').trim().toLowerCase();
+        const filtered = library.notebooks.filter((nb) => {
+          if (!q) return true;
+          if (nb.title.toLowerCase().includes(q)) return true;
+          return nb.pages.some((p) => (p.headline || '').toLowerCase().includes(q));
+        });
+
+        libCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'notebook' : 'notebooks'}`;
+        notebookGrid.innerHTML = '';
+
+        const createBtn = document.createElement('button');
+        createBtn.type = 'button';
+        createBtn.className = 'create-card';
+        createBtn.innerHTML = `
+          <div class="create-plus">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </div>
+          <div style="font-size:15px;font-weight:700;">Create Notebook</div>
+          <div style="font-size:12px;color:var(--ui-muted);">Choose a cover page &amp; topic name</div>
+        `;
+        createBtn.addEventListener('click', () => openCreateModal(null));
+        notebookGrid.appendChild(createBtn);
+
+        filtered.forEach((nb) => {
+          const card = document.createElement('article');
+          card.className = 'nb-card';
+
+          const headlines = nb.pages.map((p) => (p.headline || '').trim()).filter(Boolean);
+          const topicsHtml = headlines.length
+            ? `<ul class="nb-topic-list">${headlines.slice(0, 3).map((h) => `<li class="nb-topic-item">• ${escapeHtml(h)}</li>`).join('')}</ul>`
+            : `<div class="nb-topic-empty">No topic headlines yet</div>`;
+
+          card.innerHTML = `
+            <div class="nb-cover" style="background:${getCoverBg(nb.coverId)};">
+              <div class="nb-cover-top">
+                <span class="nb-cover-badge">${nb.paperMode === 'black' ? 'Black Paper' : 'White Paper'}</span>
+                <button class="nb-cover-edit" type="button" title="Edit cover &amp; name">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                  </svg>
+                </button>
+              </div>
+              <div>
+                <h3 class="nb-cover-title">${escapeHtml(nb.title)}</h3>
+                <div class="nb-cover-meta">${nb.pages.length} ${nb.pages.length === 1 ? 'page' : 'pages'}</div>
+              </div>
+            </div>
+            <div class="nb-body">
+              <div class="nb-topics">
+                <div class="nb-topics-label">Topics</div>
+                ${topicsHtml}
+              </div>
+              <div class="nb-footer">
+                <span class="nb-date">${formatDate(nb.updatedAt)}</span>
+                <div class="nb-actions">
+                  <button class="btn-ghost nb-save-btn" type="button" title="Save ${escapeHtml(nb.title)}.honornotes.json to device">Save</button>
+                  <button class="btn-ghost nb-del-btn" type="button" title="Delete notebook">Delete</button>
+                </div>
+              </div>
+            </div>
+          `;
+
+          card.addEventListener('click', () => openNotebook(nb.id));
+          card.querySelector('.nb-cover-edit').addEventListener('click', (e) => {
+            e.stopPropagation();
+            openCreateModal(nb);
+          });
+          card.querySelector('.nb-save-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            saveNotebookToDeviceFile(nb);
+          });
+          card.querySelector('.nb-del-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            library.notebooks = library.notebooks.filter((x) => x.id !== nb.id);
+            scheduleSaveLibrary();
+            renderLibrary();
+            showToast(`Deleted "${nb.title}"`);
+          });
+
+          notebookGrid.appendChild(card);
+        });
+      }
+
+      // Create / Edit Notebook Modal
+      let selectedCoverId = COVERS[0].id;
+      function renderCoverPicker() {
+        coverPicker.innerHTML = '';
+        COVERS.forEach((c) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `cover-swatch ${c.id === selectedCoverId ? 'is-selected' : ''}`;
+          b.style.background = c.bg;
+          b.title = c.name;
+          b.addEventListener('click', () => {
+            selectedCoverId = c.id;
+            renderCoverPicker();
+          });
+          coverPicker.appendChild(b);
+        });
+      }
+
+      function openCreateModal(existingNb) {
+        if (existingNb) {
+          editingNotebookId = existingNb.id;
+          createModalTitle.textContent = 'Edit Notebook Cover';
+          btnConfirmCreate.textContent = 'Save Changes';
+          firstHeadlineRow.classList.add('hidden');
+          newNbTitle.value = existingNb.title;
+          selectedCoverId = existingNb.coverId || COVERS[0].id;
+          newNbPaper.value = existingNb.paperMode || 'white';
+          newNbGuide.value = existingNb.guide || 'dots';
+        } else {
+          editingNotebookId = null;
+          createModalTitle.textContent = 'Create New Notebook';
+          btnConfirmCreate.textContent = 'Create Notebook';
+          firstHeadlineRow.classList.remove('hidden');
+          newNbTitle.value = '';
+          newNbHeadline.value = '';
+          selectedCoverId = COVERS[0].id;
+          newNbPaper.value = 'white';
+          newNbGuide.value = 'dots';
         }
-        if (mode === 'cream') {
-          return { bg: '#fbf7ee', guide: 'rgba(120, 90, 50, 0.16)', autoInk: '#1f1b16' };
-        }
-        if (mode === 'dark') {
-          return { bg: '#16181d', guide: 'rgba(226, 232, 240, 0.13)', autoInk: '#f3f4f6' };
-        }
-        const light = isHostLightTheme();
-        return {
-          bg: getCssVar('--background', light ? '#ffffff' : '#14161a'),
-          guide: light ? 'rgba(15, 23, 42, 0.12)' : 'rgba(241, 245, 249, 0.12)',
-          autoInk: getCssVar('--foreground', light ? '#111827' : '#f3f4f6'),
-        };
+        renderCoverPicker();
+        createModal.classList.remove('hidden');
+        setTimeout(() => newNbTitle.focus(), 30);
+      }
+      function closeCreateModal() {
+        createModal.classList.add('hidden');
+        editingNotebookId = null;
       }
 
-      function resolveStrokeColor(colorKey, palette) {
-        return colorKey === 'auto' ? palette.autoInk : colorKey;
-      }
+      btnOpenCreate.addEventListener('click', () => openCreateModal(null));
+      btnCloseCreate.addEventListener('click', closeCreateModal);
+      btnCancelCreate.addEventListener('click', closeCreateModal);
+      btnConfirmCreate.addEventListener('click', () => {
+        if (editingNotebookId) {
+          const target = library.notebooks.find((n) => n.id === editingNotebookId);
+          if (target) {
+            target.title = (newNbTitle.value || 'Untitled Notebook').trim();
+            target.coverId = selectedCoverId;
+            target.paperMode = newNbPaper.value;
+            target.guide = newNbGuide.value;
+            target.updatedAt = Date.now();
+            scheduleSaveLibrary();
+            renderLibrary();
+            showToast(`Updated "${target.title}"`);
+          }
+          closeCreateModal();
+          return;
+        }
+        const nb = createNotebook({
+          title: newNbTitle.value || 'Untitled Notebook',
+          firstHeadline: newNbHeadline.value,
+          coverId: selectedCoverId,
+          paperMode: newNbPaper.value,
+          guide: newNbGuide.value,
+        });
+        library.notebooks.unshift(nb);
+        scheduleSaveLibrary();
+        closeCreateModal();
+        openNotebook(nb.id);
+        showToast(`Created "${nb.title}"`);
+      });
+
+      libSearch.addEventListener('input', renderLibrary);
 
       // ============================================================
-      // 4. Canvas Sizing, Cached Background & Smooth Ink Rendering
+      // 4. Device File Save / Open (.honornotes.json)
       // ============================================================
-      let viewWidth = 0;
-      let viewHeight = 0;
+      function safeFileName(name) {
+        return (name || 'Notebook').trim().replace(/[^a-zA-Z0-9_\-\u0600-\u06FF ]+/g, '_').slice(0, 60) || 'Notebook';
+      }
+
+      async function writeJsonToDevice(filename, obj) {
+        const json = JSON.stringify(obj, null, 2);
+        if (window.showSaveFilePicker) {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: filename,
+              types: [{ description: 'Honor Notes File', accept: { 'application/json': ['.json'] } }],
+            });
+            const writable = await handle.createWritable();
+            await writable.write(json);
+            await writable.close();
+            showToast(`Saved ${filename} to device`);
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Saved ${filename} to Downloads`);
+      }
+
+      function saveNotebookToDeviceFile(nb) {
+        const filename = `${safeFileName(nb.title)}.honornotes.json`;
+        writeJsonToDevice(filename, { version: 1, type: 'single-notebook', notebook: nb });
+      }
+
+      btnBackupAll.addEventListener('click', () => {
+        writeJsonToDevice(`HonorNotes-Backup-${Date.now()}.honornotes.json`, {
+          version: 1,
+          type: 'library-backup',
+          notebooks: library.notebooks,
+        });
+      });
+
+      btnImportFile.addEventListener('click', () => fileImportInput.click());
+      fileImportInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        fileImportInput.value = '';
+        if (!file) return;
+        try {
+          const data = JSON.parse(await file.text());
+          if (data.type === 'single-notebook' && data.notebook) {
+            const nb = data.notebook;
+            nb.id = `nb_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+            library.notebooks.unshift(nb);
+            scheduleSaveLibrary();
+            renderLibrary();
+            showToast(`Opened "${nb.title}"`);
+          } else if (Array.isArray(data.notebooks)) {
+            data.notebooks.forEach((nb) => {
+              nb.id = `nb_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+              library.notebooks.unshift(nb);
+            });
+            scheduleSaveLibrary();
+            renderLibrary();
+            showToast(`Imported ${data.notebooks.length} notebooks`);
+          } else {
+            showToast('Unrecognized Honor Notes file');
+          }
+        } catch (_) {
+          showToast('Could not read file');
+        }
+      });
+
+      // ============================================================
+      // 5. Editor View & Bordered Page Rendering (Expert Color Rule)
+      // ============================================================
+      function openNotebook(nbId) {
+        activeNotebookId = nbId;
+        activePageIndex = 0;
+        const nb = getActiveNotebook();
+        if (!nb) return;
+        libraryView.classList.add('hidden');
+        editorView.classList.remove('hidden');
+
+        edNbName.value = nb.title;
+        selGuide.value = nb.guide || 'dots';
+        saveStatus.textContent = 'Saved ✓';
+        syncPaperModeUI();
+        syncEditorControls();
+        resizePageCanvas();
+        loadActivePageIntoUI();
+      }
+
+      btnBackLib.addEventListener('click', () => {
+        finishPointer();
+        stopCalibration();
+        editorView.classList.add('hidden');
+        libraryView.classList.remove('hidden');
+        renderLibrary();
+      });
+
+      btnToggleSidebar.addEventListener('click', () => {
+        if (window.innerWidth <= 780) {
+          topicsSidebar.classList.toggle('mobile-collapsed');
+        } else {
+          topicsSidebar.classList.toggle('hidden');
+        }
+        setTimeout(resizePageCanvas, 30);
+      });
+
+      edNbName.addEventListener('input', () => {
+        const nb = getActiveNotebook();
+        if (!nb) return;
+        nb.title = edNbName.value.trim() || 'Untitled Notebook';
+        scheduleSaveLibrary();
+      });
+
+      // Expert's Color Rule:
+      // - 'adaptive' swaps #000000 (White Paper) <-> #ffffff (Black Paper) with crisp vector edges
+      // - Fixed colors (like pure green rgb(0,255,0), blue, red, amber, cyan) STAY exact in both modes
+      function resolveInkColor(colorKey, paperMode) {
+        if (colorKey === 'adaptive') {
+          return paperMode === 'black' ? '#ffffff' : '#000000';
+        }
+        return colorKey;
+      }
+
+      function syncPaperModeUI() {
+        const nb = getActiveNotebook();
+        if (!nb) return;
+        const isBlack = nb.paperMode === 'black';
+        pageSheet.setAttribute('data-paper', nb.paperMode);
+        paperToggleDot.style.background = isBlack ? '#000000' : '#ffffff';
+        paperToggleLabel.textContent = isBlack ? 'Black Paper' : 'White Paper';
+      }
+
+      btnTogglePaper.addEventListener('click', () => {
+        const nb = getActiveNotebook();
+        if (!nb) return;
+        nb.paperMode = nb.paperMode === 'black' ? 'white' : 'black';
+        syncPaperModeUI();
+        rebuildPaperBg();
+        redrawPage();
+        scheduleSaveLibrary();
+      });
+
       let dpr = 1;
-
-      function drawPaperOnto(targetCtx, w, h, palette) {
-        targetCtx.save();
-        targetCtx.fillStyle = palette.bg;
-        targetCtx.fillRect(0, 0, w, h);
-
-        if (state.paperGuide === 'dots') {
-          const spacing = 26;
-          targetCtx.fillStyle = palette.guide;
-          for (let y = spacing; y < h; y += spacing) {
-            for (let x = spacing; x < w; x += spacing) {
-              targetCtx.beginPath();
-              targetCtx.arc(x, y, 1.05, 0, Math.PI * 2);
-              targetCtx.fill();
-            }
-          }
-        } else if (state.paperGuide === 'ruled') {
-          const spacing = 32;
-          targetCtx.strokeStyle = palette.guide;
-          targetCtx.lineWidth = 1;
-          targetCtx.beginPath();
-          for (let y = spacing; y < h; y += spacing) {
-            targetCtx.moveTo(0, y + 0.5);
-            targetCtx.lineTo(w, y + 0.5);
-          }
-          targetCtx.stroke();
-        }
-        targetCtx.restore();
-      }
-
-      function rebuildPaperCache() {
-        drawPaperOnto(bgCtx, viewWidth, viewHeight, getPaperPalette());
-      }
-
-      function resizeCanvas() {
-        const rect = canvas.parentElement.getBoundingClientRect();
-        dpr = Math.min(window.devicePixelRatio || 1, 3);
-        viewWidth = Math.max(1, Math.floor(rect.width));
-        viewHeight = Math.max(1, Math.floor(rect.height));
-
-        const pxW = Math.floor(viewWidth * dpr);
-        const pxH = Math.floor(viewHeight * dpr);
-
+      function resizePageCanvas() {
+        const rect = pageCanvasArea.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return;
+        dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        const pxW = Math.floor(rect.width * dpr);
+        const pxH = Math.floor(rect.height * dpr);
         canvas.width = pxW;
         canvas.height = pxH;
         bgCanvas.width = pxW;
         bgCanvas.height = pxH;
         inkCanvas.width = pxW;
         inkCanvas.height = pxH;
+        rebuildPaperBg();
+        redrawPage();
+      }
 
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      function getCanvasScale() {
+        return { sx: canvas.width / LOGICAL_W, sy: canvas.height / LOGICAL_H };
+      }
 
-        rebuildPaperCache();
-        redrawAll();
+      function rebuildPaperBg() {
+        const nb = getActiveNotebook();
+        if (!nb || !canvas.width) return;
+        const isBlack = nb.paperMode === 'black';
+        const { sx, sy } = getCanvasScale();
+        bgCtx.setTransform(sx, 0, 0, sy, 0, 0);
+        bgCtx.fillStyle = isBlack ? '#000000' : '#ffffff';
+        bgCtx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        const guideColor = isBlack ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.12)';
+        if (nb.guide === 'dots') {
+          bgCtx.fillStyle = guideColor;
+          for (let y = 28; y < LOGICAL_H; y += 28) {
+            for (let x = 28; x < LOGICAL_W; x += 28) {
+              bgCtx.beginPath();
+              bgCtx.arc(x, y, 1.15, 0, Math.PI * 2);
+              bgCtx.fill();
+            }
+          }
+        } else if (nb.guide === 'ruled') {
+          bgCtx.strokeStyle = guideColor;
+          bgCtx.lineWidth = 1;
+          bgCtx.beginPath();
+          for (let y = 36; y < LOGICAL_H; y += 36) {
+            bgCtx.moveTo(0, y);
+            bgCtx.lineTo(LOGICAL_W, y);
+          }
+          bgCtx.stroke();
+        }
       }
 
       function computeWidth(stroke, normP) {
-        if (stroke.tool === 'highlighter') return stroke.baseSize * 3.4;
-        if (stroke.tool === 'eraser') return Math.max(8, stroke.baseSize * 2.4 * (0.5 + 0.7 * normP));
-        const ratio = stroke.minWidthRatio + (1 - stroke.minWidthRatio) * Math.pow(normP, 0.85);
-        return Math.max(0.75, stroke.baseSize * 1.9 * ratio);
+        if (stroke.tool === 'highlighter') return stroke.baseSize * 3.5;
+        if (stroke.tool === 'eraser') return Math.max(10, stroke.baseSize * 2.6);
+        const ratio = 0.25 + 0.75 * Math.pow(normP, 0.85);
+        return Math.max(0.8, stroke.baseSize * 1.9 * ratio);
       }
 
       function drawVariableSegment(targetCtx, p0, ctrl, p1, w0, w1, color, isEraser) {
@@ -875,29 +2092,11 @@
           targetCtx.globalCompositeOperation = 'source-over';
           targetCtx.strokeStyle = color;
         }
-
-        const chord = Math.hypot(p1.x - p0.x, p1.y - p0.y);
-        const ctrlLen = Math.hypot(ctrl.x - p0.x, ctrl.y - p0.y) + Math.hypot(p1.x - ctrl.x, p1.y - ctrl.y);
-        const approxLen = Math.max(chord, ctrlLen);
-        const widthDelta = Math.abs(w1 - w0);
-
-        if (widthDelta < 0.25 && approxLen < 12) {
-          targetCtx.lineWidth = (w0 + w1) * 0.5;
-          targetCtx.beginPath();
-          targetCtx.moveTo(p0.x, p0.y);
-          targetCtx.quadraticCurveTo(ctrl.x, ctrl.y, p1.x, p1.y);
-          targetCtx.stroke();
-          targetCtx.restore();
-          return;
-        }
-
-        const steps = Math.max(2, Math.min(48, Math.ceil(Math.max(approxLen / 2.2, widthDelta * 3))));
-        let lx = p0.x;
-        let ly = p0.y;
-
+        const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        const steps = Math.max(2, Math.min(40, Math.ceil(dist / 2.4)));
+        let lx = p0.x, ly = p0.y;
         for (let i = 1; i <= steps; i++) {
-          const t = i / steps;
-          const mt = 1 - t;
+          const t = i / steps, mt = 1 - t;
           const nx = mt * mt * p0.x + 2 * mt * t * ctrl.x + t * t * p1.x;
           const ny = mt * mt * p0.y + 2 * mt * t * ctrl.y + t * t * p1.y;
           targetCtx.lineWidth = w0 + (w1 - w0) * t;
@@ -905,89 +2104,67 @@
           targetCtx.moveTo(lx, ly);
           targetCtx.lineTo(nx, ny);
           targetCtx.stroke();
-          lx = nx;
-          ly = ny;
+          lx = nx; ly = ny;
         }
         targetCtx.restore();
       }
 
-      function drawDot(targetCtx, pt, stroke, palette) {
-        const w = computeWidth(stroke, pt.p);
-        targetCtx.save();
-        if (stroke.tool === 'eraser') {
-          targetCtx.globalCompositeOperation = 'destination-out';
-          targetCtx.fillStyle = 'rgba(0,0,0,1)';
-        } else {
-          targetCtx.globalCompositeOperation = 'source-over';
-          targetCtx.fillStyle = resolveStrokeColor(stroke.color, palette);
-          if (stroke.tool === 'highlighter') targetCtx.globalAlpha = 0.28;
-        }
-        targetCtx.beginPath();
-        targetCtx.arc(pt.x, pt.y, w * 0.5, 0, Math.PI * 2);
-        targetCtx.fill();
-        targetCtx.restore();
-      }
-
-      function renderFullStroke(targetCtx, stroke, palette) {
+      function renderStroke(targetCtx, stroke, paperMode) {
         const pts = stroke.points;
         if (!pts.length) return;
+        const color = resolveInkColor(stroke.color, paperMode);
 
         if (stroke.tool === 'highlighter') {
           targetCtx.save();
-          targetCtx.globalCompositeOperation = 'source-over';
-          targetCtx.globalAlpha = 0.28;
-          targetCtx.strokeStyle = resolveStrokeColor(stroke.color, palette);
+          targetCtx.globalAlpha = 0.30;
+          targetCtx.strokeStyle = color;
           targetCtx.lineWidth = computeWidth(stroke, 0.5);
           targetCtx.lineCap = 'round';
           targetCtx.lineJoin = 'round';
           targetCtx.beginPath();
           targetCtx.moveTo(pts[0].x, pts[0].y);
-          if (pts.length === 1) {
-            targetCtx.lineTo(pts[0].x + 0.01, pts[0].y + 0.01);
-          } else {
-            for (let i = 1; i < pts.length - 1; i++) {
-              const mx = (pts[i].x + pts[i + 1].x) * 0.5;
-              const my = (pts[i].y + pts[i + 1].y) * 0.5;
-              targetCtx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
-            }
-            const last = pts[pts.length - 1];
-            targetCtx.lineTo(last.x, last.y);
-          }
+          for (let i = 1; i < pts.length; i++) targetCtx.lineTo(pts[i].x, pts[i].y);
           targetCtx.stroke();
           targetCtx.restore();
           return;
         }
 
         const isEraser = stroke.tool === 'eraser';
-        const color = resolveStrokeColor(stroke.color, palette);
-
         if (pts.length === 1) {
-          drawDot(targetCtx, pts[0], stroke, palette);
+          const w = computeWidth(stroke, pts[0].p);
+          targetCtx.save();
+          if (isEraser) targetCtx.globalCompositeOperation = 'destination-out';
+          targetCtx.fillStyle = isEraser ? 'rgba(0,0,0,1)' : color;
+          targetCtx.beginPath();
+          targetCtx.arc(pts[0].x, pts[0].y, w * 0.5, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.restore();
           return;
         }
 
         let prevMid = { x: pts[0].x, y: pts[0].y };
         let prevW = computeWidth(stroke, pts[0].p);
-
         for (let i = 1; i < pts.length; i++) {
-          const curr = pts[i];
-          const prev = pts[i - 1];
+          const curr = pts[i], prev = pts[i - 1];
           const mid = i < pts.length - 1
             ? { x: (prev.x + curr.x) * 0.5, y: (prev.y + curr.y) * 0.5 }
             : { x: curr.x, y: curr.y };
           const nextW = computeWidth(stroke, curr.p);
           drawVariableSegment(targetCtx, prevMid, prev, mid, prevW, nextW, color, isEraser);
-          prevMid = mid;
-          prevW = nextW;
+          prevMid = mid; prevW = nextW;
         }
       }
 
       function compositeNow() {
         compositeScheduled = false;
-        ctx.drawImage(bgCanvas, 0, 0, viewWidth, viewHeight);
-        ctx.drawImage(inkCanvas, 0, 0, viewWidth, viewHeight);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(bgCanvas, 0, 0);
+        ctx.drawImage(inkCanvas, 0, 0);
         if (currentStroke && currentStroke.tool === 'highlighter') {
-          renderFullStroke(ctx, currentStroke, getPaperPalette());
+          const nb = getActiveNotebook();
+          const { sx, sy } = getCanvasScale();
+          ctx.setTransform(sx, 0, 0, sy, 0, 0);
+          renderStroke(ctx, currentStroke, nb ? nb.paperMode : 'white');
         }
       }
 
@@ -998,88 +2175,267 @@
         }
       }
 
-      function redrawAll() {
-        const palette = getPaperPalette();
-        const page = currentPage();
-        inkCtx.clearRect(0, 0, viewWidth, viewHeight);
-        for (const s of page.strokes) {
-          renderFullStroke(inkCtx, s, palette);
-        }
+      function redrawPage() {
+        const nb = getActiveNotebook();
+        const pg = getActivePage();
+        if (!nb || !pg || !canvas.width) return;
+        const { sx, sy } = getCanvasScale();
+        inkCtx.setTransform(1, 0, 0, 1, 0, 0);
+        inkCtx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+        inkCtx.setTransform(sx, 0, 0, sy, 0, 0);
+        for (const s of pg.strokes) renderStroke(inkCtx, s, nb.paperMode);
         if (currentStroke && currentStroke.tool !== 'highlighter') {
-          renderFullStroke(inkCtx, currentStroke, palette);
+          renderStroke(inkCtx, currentStroke, nb.paperMode);
         }
         compositeNow();
-        updateEmptyHint();
-        updateUndoRedoButtons();
-        syncPagesUI();
+        updateUndoRedo();
       }
 
       // ============================================================
-      // 5. Stroke Lifecycle with Adaptive Stabilization & Entry Ramp
+      // 6. Movable Text Blocks inside Bordered Page
       // ============================================================
+      function renderTextBlocks() {
+        const pg = getActivePage();
+        textBlocksLayer.innerHTML = '';
+        if (!pg) return;
+        pg.textBlocks.forEach((tb) => {
+          const el = document.createElement('div');
+          el.className = 'text-block';
+          el.style.left = `${(tb.x / LOGICAL_W) * 100}%`;
+          el.style.top = `${(tb.y / LOGICAL_H) * 100}%`;
+
+          const handle = document.createElement('div');
+          handle.className = 'text-block-handle';
+          handle.innerHTML = `<span>⋮⋮ Move</span><button type="button" class="tb-del-btn" title="Delete text block">✕</button>`;
+
+          const content = document.createElement('div');
+          content.className = 'text-block-content';
+          content.contentEditable = 'true';
+          content.dataset.color = tb.color || 'adaptive';
+          if (tb.color && tb.color !== 'adaptive') content.style.color = tb.color;
+          content.textContent = tb.text || '';
+
+          content.addEventListener('focus', () => el.classList.add('is-editing'));
+          content.addEventListener('blur', () => {
+            el.classList.remove('is-editing');
+            tb.text = content.textContent;
+            scheduleSaveLibrary();
+          });
+          content.addEventListener('input', () => {
+            tb.text = content.textContent;
+            scheduleSaveLibrary();
+          });
+
+          handle.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('.tb-del-btn')) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const rect = pageCanvasArea.getBoundingClientRect();
+            const startX = e.clientX, startY = e.clientY;
+            const origX = tb.x, origY = tb.y;
+
+            const onMove = (ev) => {
+              const dx = ((ev.clientX - startX) / rect.width) * LOGICAL_W;
+              const dy = ((ev.clientY - startY) / rect.height) * LOGICAL_H;
+              tb.x = Math.max(12, Math.min(LOGICAL_W - 140, origX + dx));
+              tb.y = Math.max(10, Math.min(LOGICAL_H - 40, origY + dy));
+              el.style.left = `${(tb.x / LOGICAL_W) * 100}%`;
+              el.style.top = `${(tb.y / LOGICAL_H) * 100}%`;
+            };
+            const onUp = () => {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              scheduleSaveLibrary();
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          });
+
+          handle.querySelector('.tb-del-btn').addEventListener('click', () => {
+            pg.textBlocks = pg.textBlocks.filter((x) => x.id !== tb.id);
+            renderTextBlocks();
+            renderTopicsSidebar();
+            scheduleSaveLibrary();
+          });
+
+          el.appendChild(handle);
+          el.appendChild(content);
+          textBlocksLayer.appendChild(el);
+        });
+      }
+
+      canvas.addEventListener('click', (e) => {
+        if (settings.tool !== 'text') return;
+        const pg = getActivePage();
+        if (!pg) return;
+        const rect = canvas.getBoundingClientRect();
+        const lx = Math.max(16, Math.min(LOGICAL_W - 180, ((e.clientX - rect.left) / rect.width) * LOGICAL_W));
+        const ly = Math.max(16, Math.min(LOGICAL_H - 50, ((e.clientY - rect.top) / rect.height) * LOGICAL_H));
+        const tb = {
+          id: `tb_${Date.now()}`,
+          x: lx,
+          y: ly,
+          text: 'Type note here...',
+          color: settings.color,
+        };
+        pg.textBlocks.push(tb);
+        renderTextBlocks();
+        renderTopicsSidebar();
+        const lastEditable = textBlocksLayer.lastElementChild?.querySelector('.text-block-content');
+        if (lastEditable) {
+          lastEditable.focus();
+          document.execCommand?.('selectAll', false, null);
+        }
+        scheduleSaveLibrary();
+      });
+
+      // ============================================================
+      // 7. Honor Choice Pencil Pressure Gate & 2-Step Calibration
+      // ============================================================
+      function stopCalibration() {
+        calMode = null;
+        btnCalHover.classList.remove('is-active');
+        btnCalTouch.classList.remove('is-active');
+        calStatus.textContent = 'Optional';
+      }
+
+      function handleCalibrationSample(p) {
+        if (!calMode) return false;
+        if (calMode === 'hover') {
+          if (calHoverPeak === null || p > calHoverPeak) {
+            calHoverPeak = p;
+            calHoverVal.textContent = `Peak: ${calHoverPeak.toFixed(3)}`;
+          }
+        } else if (calMode === 'touch' && p > 0.01) {
+          calTouchSamples.push(p);
+          calTouchSamples.sort((a, b) => a - b);
+          const low = calTouchSamples[Math.floor(calTouchSamples.length * 0.15)];
+          calTouchVal.textContent = `Touch: ${low.toFixed(3)}`;
+        }
+        btnCalApply.disabled = !(calHoverPeak !== null && calTouchSamples.length > 0);
+        return true;
+      }
+
+      btnCalHover.addEventListener('click', () => {
+        if (calMode === 'hover') { stopCalibration(); return; }
+        stopCalibration();
+        calMode = 'hover';
+        calHoverPeak = 0;
+        calHoverVal.textContent = 'Hovering...';
+        calStatus.textContent = 'Sampling hover';
+        btnCalHover.classList.add('is-active');
+        showToast('Hover your pencil over the page without touching, then tap 2. Touch');
+      });
+
+      btnCalTouch.addEventListener('click', () => {
+        if (calMode === 'touch') { stopCalibration(); return; }
+        stopCalibration();
+        calMode = 'touch';
+        calTouchSamples = [];
+        calTouchVal.textContent = 'Touching...';
+        calStatus.textContent = 'Sampling touch';
+        btnCalTouch.classList.add('is-active');
+        showToast('Lightly touch the page with your nib, then tap Apply');
+      });
+
+      btnCalApply.addEventListener('click', () => {
+        if (calHoverPeak === null || !calTouchSamples.length) return;
+        calTouchSamples.sort((a, b) => a - b);
+        const lowTouch = calTouchSamples[Math.floor(calTouchSamples.length * 0.15)];
+        if (lowTouch <= calHoverPeak + 0.02) {
+          showToast('Touch was not clearly above hover — try again');
+          return;
+        }
+        settings.threshold = Number(Math.max(0.05, Math.min(0.80, calHoverPeak + (lowTouch - calHoverPeak) * 0.35)).toFixed(2));
+        settings.hysteresis = Number(Math.min(0.05, Math.max(0.01, (lowTouch - calHoverPeak) * 0.12)).toFixed(2));
+        stopCalibration();
+        saveSettings();
+        syncEditorControls();
+        showToast(`Calibrated threshold set to ${settings.threshold.toFixed(2)}`);
+      });
+
+      btnResetHonor.addEventListener('click', () => {
+        settings.threshold = 0.32;
+        settings.hysteresis = 0.04;
+        settings.stabilization = 4;
+        settings.penOnly = true;
+        peakHoverSeen = 0;
+        telHover.textContent = '—';
+        saveSettings();
+        syncEditorControls();
+        showToast('Reset to Honor Choice Pencil defaults (0.32)');
+      });
+
+      function clientToLogical(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / rect.width) * LOGICAL_W,
+          y: ((clientY - rect.top) / rect.height) * LOGICAL_H,
+        };
+      }
+
       function startStroke(x, y, normP, nowMs) {
-        const page = currentPage();
-        page.redoStack = [];
-        page.clearedBackup = null;
+        const nb = getActiveNotebook();
+        const pg = getActivePage();
+        if (!nb || !pg) return;
+        pg.redoStack = [];
+        pg.clearedBackup = null;
         lastPointTime = nowMs || performance.now();
         const entryP = normP * 0.65;
         currentStroke = {
-          tool: state.tool,
-          color: state.color,
-          baseSize: state.baseSize,
-          minWidthRatio: state.minWidthRatio,
+          tool: settings.tool,
+          color: settings.color,
+          baseSize: settings.baseSize,
           points: [{ x, y, p: entryP }],
           lastMid: { x, y },
           lastW: null,
         };
         currentStroke.lastW = computeWidth(currentStroke, entryP);
 
-        const palette = getPaperPalette();
         if (currentStroke.tool !== 'highlighter') {
-          drawDot(inkCtx, currentStroke.points[0], currentStroke, palette);
+          const { sx, sy } = getCanvasScale();
+          inkCtx.setTransform(sx, 0, 0, sy, 0, 0);
+          renderStroke(inkCtx, currentStroke, nb.paperMode);
         }
         scheduleComposite();
-        updateEmptyHint();
       }
 
       function addPoint(rawX, rawY, normP, nowMs) {
         if (!currentStroke) return;
+        const nb = getActiveNotebook();
         const pts = currentStroke.points;
         const prev = pts[pts.length - 1];
         const tNow = nowMs || performance.now();
         const dt = Math.max(1, tNow - lastPointTime);
-
         const rawDist = Math.hypot(rawX - prev.x, rawY - prev.y);
 
-        if (rawDist > 140 && dt < 45) {
+        if (rawDist > 160 && dt < 45) {
           endStroke();
           startStroke(rawX, rawY, normP, tNow);
           return;
         }
         lastPointTime = tNow;
 
-        let sx = rawX;
-        let sy = rawY;
-        if (state.stabilization > 0) {
-          const s = state.stabilization / 10;
-          const minAlpha = 1 - s * 0.74;
-          const speedFactor = Math.min(1, rawDist / 18);
-          const alpha = minAlpha + (1 - minAlpha) * speedFactor;
-          sx = prev.x + (rawX - prev.x) * alpha;
-          sy = prev.y + (rawY - prev.y) * alpha;
+        let sx = rawX, sy = rawY;
+        if (settings.stabilization > 0) {
+          const s = settings.stabilization / 10;
+          const minA = 1 - s * 0.72;
+          const a = minA + (1 - minA) * Math.min(1, rawDist / 18);
+          sx = prev.x + (rawX - prev.x) * a;
+          sy = prev.y + (rawY - prev.y) * a;
         }
 
         const smoothP = prev.p * 0.45 + normP * 0.55;
-        const dist = Math.hypot(sx - prev.x, sy - prev.y);
-        if (dist < 0.75 && Math.abs(smoothP - prev.p) < 0.04) return;
+        if (Math.hypot(sx - prev.x, sy - prev.y) < 0.8 && Math.abs(smoothP - prev.p) < 0.04) return;
 
         const pt = { x: sx, y: sy, p: smoothP };
         pts.push(pt);
 
-        const palette = getPaperPalette();
-        if (currentStroke.tool !== 'highlighter') {
+        if (currentStroke.tool !== 'highlighter' && nb) {
           const mid = { x: (prev.x + pt.x) * 0.5, y: (prev.y + pt.y) * 0.5 };
           const nextW = computeWidth(currentStroke, smoothP);
+          const sc = getCanvasScale();
+          inkCtx.setTransform(sc.sx, 0, 0, sc.sy, 0, 0);
           drawVariableSegment(
             inkCtx,
             currentStroke.lastMid,
@@ -1087,7 +2443,7 @@
             mid,
             currentStroke.lastW,
             nextW,
-            resolveStrokeColor(currentStroke.color, palette),
+            resolveInkColor(currentStroke.color, nb.paperMode),
             currentStroke.tool === 'eraser'
           );
           currentStroke.lastMid = mid;
@@ -1098,191 +2454,109 @@
 
       function endStroke() {
         if (!currentStroke) return;
+        const nb = getActiveNotebook();
+        const pg = getActivePage();
         const finished = currentStroke;
         currentStroke = null;
+        if (!nb || !pg) return;
 
-        const palette = getPaperPalette();
+        const sc = getCanvasScale();
+        inkCtx.setTransform(sc.sx, 0, 0, sc.sy, 0, 0);
         if (finished.tool === 'highlighter') {
-          renderFullStroke(inkCtx, finished, palette);
+          renderStroke(inkCtx, finished, nb.paperMode);
         } else if (finished.points.length > 1) {
           const last = finished.points[finished.points.length - 1];
-          const endW = computeWidth(finished, last.p * 0.75);
           drawVariableSegment(
             inkCtx,
             finished.lastMid,
             last,
             last,
             finished.lastW,
-            endW,
-            resolveStrokeColor(finished.color, palette),
+            computeWidth(finished, last.p * 0.75),
+            resolveInkColor(finished.color, nb.paperMode),
             finished.tool === 'eraser'
           );
         }
-
-        const page = currentPage();
-        page.strokes.push(finished);
-        if (page.strokes.length > 300) page.strokes.shift();
+        delete finished.lastMid;
+        delete finished.lastW;
+        pg.strokes.push(finished);
         scheduleComposite();
-        updateUndoRedoButtons();
-        saveNotebookSoon();
+        updateUndoRedo();
+        renderTopicsSidebar();
+        scheduleSaveLibrary();
       }
 
-      // ============================================================
-      // 6. Core Honor Choice Pencil Pressure Gate Engine
-      // ============================================================
-      function getDownThreshold() {
-        return state.threshold;
-      }
-
-      function getUpThreshold() {
-        return Math.max(0, Number((state.threshold - state.hysteresis).toFixed(3)));
-      }
-
-      function normalizePressure(rawP, floor) {
-        if (floor >= 0.99) return 1;
-        return Math.max(0, Math.min(1, (rawP - floor) / (1 - floor)));
-      }
-
-      function updateTelemetry(rawP, normP, pointerType, status, coalescedCount) {
-        const clampedRaw = Math.max(0, Math.min(1, rawP || 0));
-        const clampedNorm = Math.max(0, Math.min(1, normP || 0));
-
-        hudRawP.textContent = clampedRaw.toFixed(2);
-        hudBarFill.style.width = `${(clampedRaw * 100).toFixed(1)}%`;
-
-        meterRawLabel.textContent = `Raw: ${clampedRaw.toFixed(3)}`;
-        meterNormLabel.textContent = `Norm: ${clampedNorm.toFixed(3)}`;
-        meterFill.style.width = `${(clampedRaw * 100).toFixed(1)}%`;
-
-        if (pointerType) telType.textContent = pointerType;
-        if (typeof coalescedCount === 'number') telCoalesced.textContent = String(coalescedCount);
-
-        const primary = getCssVar('--primary', '#2563eb');
-        const success = getCssVar('--success', '#16a34a');
-        const warning = getCssVar('--warning', '#d97706');
-        const muted = getCssVar('--muted-foreground', '#64748b');
+      function updateTelemetry(rawP, type, status) {
+        const p = Math.max(0, Math.min(1, rawP || 0));
+        hudP.textContent = `${p.toFixed(2)} / ${settings.threshold.toFixed(2)}`;
+        telRaw.textContent = p.toFixed(3);
+        if (type) telType.textContent = type;
+        meterFill.style.width = `${(p * 100).toFixed(1)}%`;
 
         if (status === 'drawing') {
-          statusDot.style.backgroundColor = success;
-          hudBarFill.style.backgroundColor = success;
-          meterFill.style.backgroundColor = success;
-          panelStateBadge.textContent = 'Drawing';
-          panelStateBadge.style.color = success;
+          statusDot.style.background = 'var(--ui-success)';
+          meterFill.style.background = 'var(--ui-success)';
+          telState.textContent = 'Drawing';
         } else if (status === 'hover') {
-          statusDot.style.backgroundColor = warning;
-          hudBarFill.style.backgroundColor = warning;
-          meterFill.style.backgroundColor = warning;
-          panelStateBadge.textContent = 'Hover (Ignored)';
-          panelStateBadge.style.color = warning;
-        } else if (status === 'rejected') {
-          statusDot.style.backgroundColor = muted;
-          panelStateBadge.textContent = 'Palm Ignored';
-          panelStateBadge.style.color = muted;
+          statusDot.style.background = 'var(--ui-warning)';
+          meterFill.style.background = 'var(--ui-warning)';
+          telState.textContent = 'Hover (Ignored)';
         } else {
-          statusDot.style.backgroundColor = muted;
-          hudBarFill.style.backgroundColor = primary;
-          meterFill.style.backgroundColor = primary;
-          panelStateBadge.textContent = 'Idle';
-          panelStateBadge.style.color = getCssVar('--secondary-foreground', '#cbd5e1');
+          statusDot.style.background = 'var(--ui-muted)';
+          meterFill.style.background = 'var(--ui-primary)';
+          telState.textContent = 'Idle';
         }
       }
 
-      function handleCalibrationSample(pressure) {
-        if (!calMode) return false;
-        if (calMode === 'hover') {
-          if (calHoverPeak === null || pressure > calHoverPeak) {
-            calHoverPeak = pressure;
-            calHoverVal.textContent = `Peak: ${calHoverPeak.toFixed(3)}`;
-          }
-          updateCalibrationApplyButton();
-          return true;
-        }
-        if (calMode === 'touch') {
-          if (pressure > 0.01) {
-            calTouchSamples.push(pressure);
-            calTouchSamples.sort((a, b) => a - b);
-            const lowTouch = calTouchSamples[Math.floor(calTouchSamples.length * 0.15)];
-            calTouchVal.textContent = `Touch: ${lowTouch.toFixed(3)}`;
-            updateCalibrationApplyButton();
-          }
-          return true;
-        }
-        return false;
-      }
-
-      function processPointerEvent(e, isDownEvent) {
-        if (state.penOnly && e.pointerType !== 'pen') {
-          updateTelemetry(0, 0, e.pointerType, 'rejected', 0);
-          if (isDownEvent) {
-            const now = Date.now();
-            if (now - lastPalmToastAt > 2400) {
-              lastPalmToastAt = now;
-              showToast(`Ignored ${e.pointerType} input (Pen-Only Palm Rejection is ON)`);
-            }
-          }
+      function processPointer(e, isDown) {
+        if (settings.tool === 'text') return;
+        if (settings.penOnly && e.pointerType !== 'pen') {
+          updateTelemetry(0, e.pointerType, 'idle');
           return;
         }
-
         if (activePointerId !== null && e.pointerId !== activePointerId) return;
-
-        if (!state.penOnly && e.pointerType === 'mouse' && (e.buttons & 1) === 0) {
+        if (!settings.penOnly && e.pointerType === 'mouse' && (e.buttons & 1) === 0) {
           if (isDrawing) finishPointer(e.pointerId);
-          updateTelemetry(0, 0, 'mouse', 'idle', 0);
           return;
         }
 
-        const rawList = (!isDownEvent && typeof e.getCoalescedEvents === 'function')
-          ? e.getCoalescedEvents()
-          : [];
-        const events = rawList && rawList.length > 0 ? rawList : [e];
-        const rect = canvas.getBoundingClientRect();
-        const downT = getDownThreshold();
-        const upT = getUpThreshold();
-        const nowMs = performance.now();
-
-        let lastRawP = 0;
-        let lastNormP = 0;
+        const rawList = (!isDown && e.getCoalescedEvents) ? e.getCoalescedEvents() : [];
+        const events = rawList && rawList.length ? rawList : [e];
+        const downT = settings.threshold;
+        const upT = Math.max(0, settings.threshold - settings.hysteresis);
+        let lastP = 0;
 
         for (const pt of events) {
-          const x = pt.clientX - rect.left;
-          const y = pt.clientY - rect.top;
+          const { x, y } = clientToLogical(pt.clientX, pt.clientY);
           const p = typeof pt.pressure === 'number' ? pt.pressure : 0;
-          lastRawP = p;
+          lastP = p;
 
           if (calMode && pt.pointerType === 'pen') {
             handleCalibrationSample(p);
-            updateTelemetry(p, 0, pt.pointerType, calMode === 'hover' ? 'hover' : 'drawing', events.length);
             continue;
           }
 
           if (!isDrawing) {
             if (p >= downT) {
-              const normP = normalizePressure(p, upT);
-              lastNormP = normP;
+              const normP = Math.max(0, Math.min(1, (p - upT) / Math.max(0.01, 1 - upT)));
               isDrawing = true;
               activePointerId = e.pointerId;
               try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-              startStroke(x, y, normP, pt.timeStamp || nowMs);
-            } else if (p > 0 && p > peakHoverSeen) {
+              startStroke(x, y, normP, pt.timeStamp || performance.now());
+            } else if (p > peakHoverSeen) {
               peakHoverSeen = p;
-              telPeakHover.textContent = peakHoverSeen.toFixed(3);
+              telHover.textContent = peakHoverSeen.toFixed(3);
             }
           } else {
             if (p >= upT) {
-              const normP = normalizePressure(p, upT);
-              lastNormP = normP;
-              addPoint(x, y, normP, pt.timeStamp || nowMs);
+              const normP = Math.max(0, Math.min(1, (p - upT) / Math.max(0.01, 1 - upT)));
+              addPoint(x, y, normP, pt.timeStamp || performance.now());
             } else {
               finishPointer(e.pointerId);
-              lastNormP = 0;
             }
           }
         }
-
-        if (!calMode) {
-          const status = isDrawing ? 'drawing' : (lastRawP > 0 ? 'hover' : 'idle');
-          updateTelemetry(lastRawP, lastNormP, e.pointerType, status, events.length);
-        }
+        updateTelemetry(lastP, e.pointerType, isDrawing ? 'drawing' : (lastP > 0 ? 'hover' : 'idle'));
       }
 
       function finishPointer(pointerId) {
@@ -1297,572 +2571,367 @@
       }
 
       canvas.addEventListener('pointerdown', (e) => {
+        if (settings.tool === 'text') return;
         e.preventDefault();
-        if (!pagesPopover.classList.contains('hidden')) setPagesPopoverOpen(false);
-        processPointerEvent(e, true);
+        processPointer(e, true);
       });
-
-      canvas.addEventListener('pointermove', (e) => {
-        processPointerEvent(e, false);
-      });
-
+      canvas.addEventListener('pointermove', (e) => processPointer(e, false));
       ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach((evt) => {
         canvas.addEventListener(evt, (e) => {
-          if (state.penOnly && e.pointerType !== 'pen' && !isDrawing) return;
           if (activePointerId === null || e.pointerId === activePointerId || evt === 'pointercancel') {
             finishPointer(e.pointerId);
           }
-          if (evt === 'pointerleave' || evt === 'pointercancel') {
-            updateTelemetry(0, 0, e.pointerType, 'idle', 0);
+        });
+      });
+
+      // ============================================================
+      // 8. Topics & Pages Sidebar + Editor Controls
+      // ============================================================
+      function loadActivePageIntoUI() {
+        const nb = getActiveNotebook();
+        const pg = getActivePage();
+        if (!nb || !pg) return;
+        pageHeadlineInput.value = pg.headline || '';
+        pageBadgeLabel.textContent = `Page ${activePageIndex + 1} / ${nb.pages.length}`;
+        renderTextBlocks();
+        redrawPage();
+        renderTopicsSidebar();
+      }
+
+      function renderTopicsSidebar() {
+        const nb = getActiveNotebook();
+        if (!nb) return;
+        const q = (topicFilter.value || '').trim().toLowerCase();
+        topicsList.innerHTML = '';
+
+        nb.pages.forEach((pg, idx) => {
+          const title = (pg.headline || '').trim();
+          if (q && !title.toLowerCase().includes(q) && !`page ${idx + 1}`.includes(q)) return;
+
+          const item = document.createElement('div');
+          item.className = `page-item ${idx === activePageIndex ? 'is-current' : ''}`;
+          item.innerHTML = `
+            <div class="page-item-top">
+              <span class="page-num">Page ${idx + 1}</span>
+              <div style="display:flex;gap:2px;">
+                <button class="btn-ghost pg-dup-btn" type="button" style="padding:1px 4px;font-size:11px;" title="Duplicate page">⧉</button>
+                ${nb.pages.length > 1 ? '<button class="btn-ghost pg-del-btn" type="button" style="padding:1px 4px;font-size:11px;" title="Delete page">✕</button>' : ''}
+              </div>
+            </div>
+            <div class="page-headline-preview ${title ? '' : 'is-untitled'}">${title ? escapeHtml(title) : 'Untitled topic'}</div>
+            <div class="page-item-meta">${pg.strokes.length} strokes · ${pg.textBlocks.length} text blocks</div>
+          `;
+          item.addEventListener('click', () => {
+            finishPointer();
+            activePageIndex = idx;
+            loadActivePageIntoUI();
+          });
+          item.querySelector('.pg-dup-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            const copy = createPage(pg.headline ? `${pg.headline} (Copy)` : '');
+            copy.strokes = pg.strokes.map((s) => ({ ...s, points: s.points.map((pt) => ({ ...pt })) }));
+            copy.textBlocks = pg.textBlocks.map((tb) => ({ ...tb, id: `tb_${Date.now()}_${Math.random().toString(36).slice(2, 5)}` }));
+            nb.pages.splice(idx + 1, 0, copy);
+            activePageIndex = idx + 1;
+            scheduleSaveLibrary();
+            loadActivePageIntoUI();
+            showToast(`Duplicated Page ${idx + 1}`);
+          });
+          const delBtn = item.querySelector('.pg-del-btn');
+          if (delBtn) {
+            delBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              nb.pages.splice(idx, 1);
+              activePageIndex = Math.max(0, Math.min(activePageIndex, nb.pages.length - 1));
+              scheduleSaveLibrary();
+              loadActivePageIntoUI();
+            });
           }
+          topicsList.appendChild(item);
         });
+      }
+
+      pageHeadlineInput.addEventListener('input', () => {
+        const pg = getActivePage();
+        if (!pg) return;
+        pg.headline = pageHeadlineInput.value;
+        renderTopicsSidebar();
+        scheduleSaveLibrary();
       });
 
-      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+      topicFilter.addEventListener('input', renderTopicsSidebar);
 
-      // ============================================================
-      // 7. Multi-Page Management & Thumbnail Overview
-      // ============================================================
-      function goToPage(index) {
-        const target = Math.max(0, Math.min(index, pages.length - 1));
-        if (target === currentPageIndex) return;
+      btnAddPage.addEventListener('click', () => {
+        const nb = getActiveNotebook();
+        if (!nb) return;
         finishPointer();
-        currentPageIndex = target;
-        saveNotebookSoon();
-        redrawAll();
-        if (!pagesPopover.classList.contains('hidden')) renderPagesGrid();
+        nb.pages.push(createPage(''));
+        activePageIndex = nb.pages.length - 1;
+        scheduleSaveLibrary();
+        loadActivePageIntoUI();
+        pageHeadlineInput.focus();
+      });
+
+      function syncEditorControls() {
+        toolBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.tool === settings.tool));
+        swatchBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.color === settings.color));
+        pageCanvasArea.classList.toggle('draw-mode-active', settings.tool !== 'text');
+        canvas.style.cursor = settings.tool === 'text' ? 'text' : 'crosshair';
+
+        edSize.value = String(settings.baseSize);
+        sliderThresh.value = settings.threshold.toFixed(2);
+        valThresh.textContent = settings.threshold.toFixed(2);
+        hudP.textContent = `0.00 / ${settings.threshold.toFixed(2)}`;
+        meterDeadzone.style.width = `${(settings.threshold * 100).toFixed(1)}%`;
+        sliderHyst.value = settings.hysteresis.toFixed(2);
+        valHyst.textContent = settings.hysteresis.toFixed(2);
+        sliderStab.value = String(settings.stabilization);
+        valStab.textContent = `${settings.stabilization} / 10`;
+        chkPenOnly.checked = settings.penOnly;
       }
 
-      function addNewPage(insertAfterCurrent = true) {
-        finishPointer();
-        const newPg = createEmptyPage();
-        const insertIdx = insertAfterCurrent ? currentPageIndex + 1 : pages.length;
-        pages.splice(insertIdx, 0, newPg);
-        currentPageIndex = insertIdx;
-        saveNotebookSoon();
-        redrawAll();
-        if (!pagesPopover.classList.contains('hidden')) renderPagesGrid();
-        showToast(`Page ${currentPageIndex + 1} added`);
+      function updateUndoRedo() {
+        const pg = getActivePage();
+        if (!pg) return;
+        btnUndo.disabled = pg.strokes.length === 0 && !pg.clearedBackup;
+        btnRedo.disabled = !pg.redoStack || pg.redoStack.length === 0;
       }
 
-      function duplicatePage(idx) {
-        finishPointer();
-        const src = pages[idx];
-        const copy = createEmptyPage();
-        copy.strokes = src.strokes.map((s) => ({
-          ...s,
-          points: s.points.map((pt) => ({ ...pt })),
-        }));
-        pages.splice(idx + 1, 0, copy);
-        currentPageIndex = idx + 1;
-        saveNotebookSoon();
-        redrawAll();
-        renderPagesGrid();
-        showToast(`Duplicated Page ${idx + 1}`);
-      }
-
-      function deletePage(idx) {
-        finishPointer();
-        if (pages.length <= 1) {
-          pages[0].clearedBackup = pages[0].strokes.slice();
-          pages[0].strokes = [];
-          pages[0].redoStack = [];
-          saveNotebookSoon();
-          redrawAll();
-          renderPagesGrid();
-          showToast('Page 1 cleared');
-          return;
-        }
-        pages.splice(idx, 1);
-        if (currentPageIndex >= pages.length) {
-          currentPageIndex = pages.length - 1;
-        } else if (idx < currentPageIndex) {
-          currentPageIndex -= 1;
-        }
-        saveNotebookSoon();
-        redrawAll();
-        renderPagesGrid();
-        showToast(`Deleted Page ${idx + 1}`);
-      }
-
-      function renderThumbnailCanvas(page, thumbCanvas) {
-        const tw = 160;
-        const th = 104;
-        const scaleDpr = Math.min(window.devicePixelRatio || 1, 2);
-        thumbCanvas.width = tw * scaleDpr;
-        thumbCanvas.height = th * scaleDpr;
-        const tctx = thumbCanvas.getContext('2d');
-        tctx.setTransform(scaleDpr, 0, 0, scaleDpr, 0, 0);
-
-        const palette = getPaperPalette();
-        tctx.fillStyle = palette.bg;
-        tctx.fillRect(0, 0, tw, th);
-
-        // Render page strokes onto an offscreen canvas at full view size, then scale smoothly into thumbnail
-        const sx = tw / Math.max(1, viewWidth);
-        const sy = th / Math.max(1, viewHeight);
-        const scale = Math.min(sx, sy);
-        const ox = (tw - viewWidth * scale) * 0.5;
-        const oy = (th - viewHeight * scale) * 0.5;
-
-        const tmpInk = document.createElement('canvas');
-        tmpInk.width = Math.max(1, Math.floor(tw * scaleDpr));
-        tmpInk.height = Math.max(1, Math.floor(th * scaleDpr));
-        const ictx = tmpInk.getContext('2d');
-        ictx.setTransform(scale * scaleDpr, 0, 0, scale * scaleDpr, ox * scaleDpr, oy * scaleDpr);
-        for (const s of page.strokes) {
-          renderFullStroke(ictx, s, palette);
-        }
-        tctx.drawImage(tmpInk, 0, 0, tw, th);
-      }
-
-      function renderPagesGrid() {
-        pagesSummary.textContent = `${pages.length} ${pages.length === 1 ? 'page' : 'pages'} · Auto-saved locally`;
-        pagesGrid.innerHTML = '';
-
-        pages.forEach((pg, idx) => {
-          const isCurrent = idx === currentPageIndex;
-          const card = document.createElement('div');
-          card.className = `page-card rounded-lg overflow-hidden flex flex-col cursor-pointer transition-colors ${isCurrent ? 'is-current' : ''}`;
-
-          const thumbWrap = document.createElement('div');
-          thumbWrap.className = 'relative w-full aspect-[16/10] overflow-hidden border-b border-subtle';
-          const thumbCanvas = document.createElement('canvas');
-          thumbCanvas.className = 'w-full h-full block';
-          renderThumbnailCanvas(pg, thumbCanvas);
-          thumbWrap.appendChild(thumbCanvas);
-
-          const footer = document.createElement('div');
-          footer.className = 'px-2 py-1.5 flex items-center justify-between gap-1 text-xs';
-
-          const label = document.createElement('span');
-          label.className = `font-mono tabular-nums font-medium ${isCurrent ? 'text-primary-color' : 'text-fg'}`;
-          label.textContent = `Page ${idx + 1}`;
-
-          const actions = document.createElement('div');
-          actions.className = 'flex items-center gap-0.5';
-
-          const dupBtn = document.createElement('button');
-          dupBtn.type = 'button';
-          dupBtn.title = 'Duplicate page';
-          dupBtn.className = 'btn-ghost p-1 rounded';
-          dupBtn.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-          dupBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            duplicatePage(idx);
-          });
-
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.title = pages.length > 1 ? 'Delete page' : 'Clear page';
-          delBtn.className = 'btn-ghost p-1 rounded';
-          delBtn.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
-          delBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            deletePage(idx);
-          });
-
-          actions.appendChild(dupBtn);
-          actions.appendChild(delBtn);
-          footer.appendChild(label);
-          footer.appendChild(actions);
-
-          card.appendChild(thumbWrap);
-          card.appendChild(footer);
-          card.addEventListener('click', () => {
-            goToPage(idx);
-            setPagesPopoverOpen(false);
-          });
-
-          pagesGrid.appendChild(card);
-        });
-      }
-
-      function syncPagesUI() {
-        pageIndicator.textContent = `Page ${currentPageIndex + 1} / ${pages.length}`;
-        btnPrevPage.disabled = currentPageIndex <= 0;
-        btnNextPage.disabled = currentPageIndex >= pages.length - 1;
-        hintTitle.textContent = pages.length > 1
-          ? `Page ${currentPageIndex + 1} — Ready for Honor Choice Pencil`
-          : 'Ready for Honor Choice Pencil';
-      }
-
-      function setPagesPopoverOpen(open) {
-        if (open) {
-          setDrawerOpen(false);
-          pagesPopover.classList.remove('hidden');
-          pagesPopover.classList.add('flex');
-          renderPagesGrid();
-        } else {
-          pagesPopover.classList.remove('flex');
-          pagesPopover.classList.add('hidden');
-        }
-      }
-
-      // ============================================================
-      // 8. UI Synchronization & Controls
-      // ============================================================
-      let toastTimer = null;
-      function showToast(msg) {
-        toastEl.textContent = msg;
-        toastEl.style.opacity = '1';
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 2200);
-      }
-
-      function updateEmptyHint() {
-        const hasInk = currentPage().strokes.length > 0 || currentStroke !== null;
-        emptyHint.style.opacity = hasInk ? '0' : '1';
-      }
-
-      function updateUndoRedoButtons() {
-        const page = currentPage();
-        btnUndo.disabled = page.strokes.length === 0 && !page.clearedBackup;
-        btnRedo.disabled = page.redoStack.length === 0;
-      }
-
-      function syncThresholdUI() {
-        const t = state.threshold;
-        const h = state.hysteresis;
-        const releaseAt = getUpThreshold();
-
-        sliderThreshold.value = t.toFixed(2);
-        valThreshold.textContent = t.toFixed(2);
-        hudThresh.textContent = t.toFixed(2);
-
-        sliderHysteresis.value = h.toFixed(2);
-        valHysteresis.textContent = h.toFixed(2);
-        valReleaseAt.textContent = releaseAt.toFixed(2);
-
-        sliderStabilizer.value = String(state.stabilization);
-        valStabilizer.textContent = `${state.stabilization} / 10`;
-
-        hudBarMarker.style.left = `${(t * 100).toFixed(1)}%`;
-        meterDeadzone.style.width = `${(t * 100).toFixed(1)}%`;
-        meterReleaseLine.style.left = `${(releaseAt * 100).toFixed(1)}%`;
-
-        chkPenOnly.checked = state.penOnly;
-
-        hintSubtext.innerHTML = state.penOnly
-          ? `Pen-only palm rejection is active. Hover input below <span class="font-mono text-fg">${t.toFixed(2)}</span> pressure is ignored; nib contact rescales smoothly to <span class="font-mono text-fg">0–100%</span>.`
-          : `Pen, touch &amp; mouse active. Pen pressure below <span class="font-mono text-fg">${t.toFixed(2)}</span> is ignored; nib contact rescales smoothly to <span class="font-mono text-fg">0–100%</span>.`;
-      }
-
-      function syncToolAndColorUI() {
-        toolBtns.forEach((btn) => {
-          btn.classList.toggle('is-active', btn.dataset.tool === state.tool);
-        });
-
-        const borderColor = getCssVar('--border', '#475569');
-        const primaryColor = getCssVar('--primary', '#3b82f6');
-        swatchBtns.forEach((btn) => {
-          const active = btn.dataset.color === state.color;
-          btn.style.borderColor = active ? primaryColor : borderColor;
-          btn.style.transform = active ? 'scale(1.12)' : '';
-        });
-
-        quickSize.value = String(state.baseSize);
-        quickSizeVal.textContent = state.baseSize.toFixed(1);
-        panelSize.value = String(state.baseSize);
-        panelSizeVal.textContent = `${state.baseSize.toFixed(1)} px`;
-
-        sliderMinWidth.value = String(state.minWidthRatio);
-        valMinWidth.textContent = `${Math.round(state.minWidthRatio * 100)}%`;
-
-        selectPaperTheme.value = state.paperTheme;
-        selectPaperGuide.value = state.paperGuide;
-      }
-
-      function updateCalibrationApplyButton() {
-        btnCalApply.disabled = !(calHoverPeak !== null && calTouchSamples.length > 0);
-      }
-
-      function stopCalibration() {
-        calMode = null;
-        btnCalHover.classList.remove('cal-active');
-        btnCalTouch.classList.remove('cal-active');
-        calStatus.textContent = 'Ready';
-      }
-
-      function setDrawerOpen(open) {
-        if (open) {
-          setPagesPopoverOpen(false);
-          drawer.classList.remove('hidden');
-          drawer.classList.add('flex');
-        } else {
-          drawer.classList.remove('flex');
-          drawer.classList.add('hidden');
-          if (calMode) stopCalibration();
-        }
-      }
-
-      toolBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.tool = btn.dataset.tool;
+      toolBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          settings.tool = b.dataset.tool;
           saveSettings();
-          syncToolAndColorUI();
+          syncEditorControls();
         });
       });
 
-      swatchBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.color = btn.dataset.color;
-          if (state.tool === 'eraser') state.tool = 'pen';
+      swatchBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          settings.color = b.dataset.color;
+          if (settings.tool === 'eraser') settings.tool = 'pen';
           saveSettings();
-          syncToolAndColorUI();
+          syncEditorControls();
         });
       });
 
-      function onSizeChange(val) {
-        state.baseSize = parseFloat(val);
-        saveSettings();
-        syncToolAndColorUI();
-      }
-      quickSize.addEventListener('input', (e) => onSizeChange(e.target.value));
-      panelSize.addEventListener('input', (e) => onSizeChange(e.target.value));
+      edSize.addEventListener('input', () => { settings.baseSize = parseFloat(edSize.value); saveSettings(); });
+      sliderThresh.addEventListener('input', () => { settings.threshold = parseFloat(sliderThresh.value); saveSettings(); syncEditorControls(); });
+      sliderHyst.addEventListener('input', () => { settings.hysteresis = parseFloat(sliderHyst.value); saveSettings(); syncEditorControls(); });
+      sliderStab.addEventListener('input', () => { settings.stabilization = parseInt(sliderStab.value, 10); saveSettings(); syncEditorControls(); });
+      chkPenOnly.addEventListener('change', () => { settings.penOnly = chkPenOnly.checked; saveSettings(); });
 
-      sliderMinWidth.addEventListener('input', (e) => {
-        state.minWidthRatio = parseFloat(e.target.value);
-        saveSettings();
-        syncToolAndColorUI();
-      });
-
-      sliderThreshold.addEventListener('input', (e) => {
-        state.threshold = parseFloat(e.target.value);
-        saveSettings();
-        syncThresholdUI();
-      });
-
-      sliderHysteresis.addEventListener('input', (e) => {
-        state.hysteresis = parseFloat(e.target.value);
-        saveSettings();
-        syncThresholdUI();
-      });
-
-      sliderStabilizer.addEventListener('input', (e) => {
-        state.stabilization = parseInt(e.target.value, 10);
-        saveSettings();
-        syncThresholdUI();
-      });
-
-      chkPenOnly.addEventListener('change', (e) => {
-        state.penOnly = e.target.checked;
-        saveSettings();
-        syncThresholdUI();
-        showToast(state.penOnly ? 'Pen-Only Palm Rejection enabled' : 'All pointer types enabled (mouse/touch allowed)');
-      });
-
-      btnResetHonor.addEventListener('click', () => {
-        state.threshold = 0.28;
-        state.hysteresis = 0.04;
-        state.stabilization = 4;
-        state.penOnly = true;
-        peakHoverSeen = 0;
-        telPeakHover.textContent = '—';
-        saveSettings();
-        syncThresholdUI();
-        showToast('Reset to Honor Choice Pencil defaults (0.28 threshold)');
-      });
-
-      selectPaperTheme.addEventListener('change', (e) => {
-        state.paperTheme = e.target.value;
-        saveSettings();
-        rebuildPaperCache();
-        redrawAll();
-      });
-
-      selectPaperGuide.addEventListener('change', (e) => {
-        state.paperGuide = e.target.value;
-        saveSettings();
-        rebuildPaperCache();
+      selGuide.addEventListener('change', () => {
+        const nb = getActiveNotebook();
+        if (!nb) return;
+        nb.guide = selGuide.value;
+        rebuildPaperBg();
         compositeNow();
+        scheduleSaveLibrary();
       });
 
-      btnToggleDrawer.addEventListener('click', () => {
-        setDrawerOpen(drawer.classList.contains('hidden'));
+      btnPressureDrawer.addEventListener('click', () => {
+        const isNowHidden = pressureDrawer.classList.toggle('hidden');
+        if (isNowHidden) stopCalibration();
       });
-      btnCloseDrawer.addEventListener('click', () => setDrawerOpen(false));
-
-      btnPrevPage.addEventListener('click', () => goToPage(currentPageIndex - 1));
-      btnNextPage.addEventListener('click', () => goToPage(currentPageIndex + 1));
-      btnAddPage.addEventListener('click', () => addNewPage(true));
-      btnAddPageModal.addEventListener('click', () => addNewPage(false));
-      btnPagesOverview.addEventListener('click', () => {
-        setPagesPopoverOpen(pagesPopover.classList.contains('hidden'));
-      });
-      btnClosePages.addEventListener('click', () => setPagesPopoverOpen(false));
-
-      btnCalHover.addEventListener('click', () => {
-        if (calMode === 'hover') { stopCalibration(); return; }
+      btnClosePressure.addEventListener('click', () => {
+        pressureDrawer.classList.add('hidden');
         stopCalibration();
-        calMode = 'hover';
-        calHoverPeak = 0;
-        calHoverVal.textContent = 'Hover over canvas...';
-        calStatus.textContent = 'Sampling hover';
-        btnCalHover.classList.add('cal-active');
-        showToast('Hover your pencil over the canvas without touching, then tap Step 2');
       });
 
-      btnCalTouch.addEventListener('click', () => {
-        if (calMode === 'touch') { stopCalibration(); return; }
-        stopCalibration();
-        calMode = 'touch';
-        calTouchSamples = [];
-        calTouchVal.textContent = 'Touch canvas lightly...';
-        calStatus.textContent = 'Sampling touch';
-        btnCalTouch.classList.add('cal-active');
-        showToast('Lightly touch the canvas with your pencil nib, then click Apply');
-      });
-
-      btnCalApply.addEventListener('click', () => {
-        if (calHoverPeak === null || !calTouchSamples.length) return;
-        calTouchSamples.sort((a, b) => a - b);
-        const lowTouch = calTouchSamples[Math.floor(calTouchSamples.length * 0.15)];
-        if (lowTouch <= calHoverPeak + 0.02) {
-          showToast('Touch pressure was not clearly above hover. Try sampling again.');
-          return;
-        }
-        const recommended = Math.max(0.02, Math.min(0.80, calHoverPeak + (lowTouch - calHoverPeak) * 0.35));
-        state.threshold = Number(recommended.toFixed(2));
-        state.hysteresis = Number(Math.min(0.05, Math.max(0.01, (lowTouch - calHoverPeak) * 0.12)).toFixed(2));
-        stopCalibration();
-        saveSettings();
-        syncThresholdUI();
-        showToast(`Calibrated threshold set to ${state.threshold.toFixed(2)}`);
-      });
-
-      function undo() {
-        const page = currentPage();
-        if (page.strokes.length === 0 && page.clearedBackup) {
-          page.strokes = page.clearedBackup;
-          page.clearedBackup = null;
-          redrawAll();
-          saveNotebookSoon();
+      function doUndo() {
+        const pg = getActivePage();
+        if (!pg) return;
+        if (pg.strokes.length === 0 && pg.clearedBackup) {
+          pg.strokes = pg.clearedBackup.strokes;
+          pg.textBlocks = pg.clearedBackup.textBlocks;
+          pg.clearedBackup = null;
+          renderTextBlocks();
+          redrawPage();
+          renderTopicsSidebar();
+          scheduleSaveLibrary();
           showToast('Restored cleared page');
           return;
         }
-        if (!page.strokes.length) return;
-        page.redoStack.push(page.strokes.pop());
-        redrawAll();
-        saveNotebookSoon();
+        if (!pg.strokes.length) return;
+        pg.redoStack = pg.redoStack || [];
+        pg.redoStack.push(pg.strokes.pop());
+        redrawPage();
+        renderTopicsSidebar();
+        scheduleSaveLibrary();
       }
 
-      function redo() {
-        const page = currentPage();
-        if (!page.redoStack.length) return;
-        page.strokes.push(page.redoStack.pop());
-        redrawAll();
-        saveNotebookSoon();
+      function doRedo() {
+        const pg = getActivePage();
+        if (!pg || !pg.redoStack || !pg.redoStack.length) return;
+        pg.strokes.push(pg.redoStack.pop());
+        redrawPage();
+        renderTopicsSidebar();
+        scheduleSaveLibrary();
       }
 
-      btnUndo.addEventListener('click', undo);
-      btnRedo.addEventListener('click', redo);
+      btnUndo.addEventListener('click', doUndo);
+      btnRedo.addEventListener('click', doRedo);
 
-      btnClear.addEventListener('click', () => {
-        const page = currentPage();
-        if (!page.strokes.length) return;
-        page.clearedBackup = page.strokes.slice();
-        page.redoStack = [];
-        page.strokes = [];
-        redrawAll();
-        saveNotebookSoon();
-        showToast(`Page ${currentPageIndex + 1} cleared (Undo available)`);
+      btnClearPage.addEventListener('click', () => {
+        const pg = getActivePage();
+        if (!pg || (!pg.strokes.length && !pg.textBlocks.length)) return;
+        pg.clearedBackup = {
+          strokes: pg.strokes.slice(),
+          textBlocks: pg.textBlocks.map((tb) => ({ ...tb })),
+        };
+        pg.strokes = [];
+        pg.textBlocks = [];
+        pg.redoStack = [];
+        renderTextBlocks();
+        redrawPage();
+        renderTopicsSidebar();
+        scheduleSaveLibrary();
+        showToast('Page cleared (tap Undo to restore)');
       });
 
-      btnExport.addEventListener('click', () => {
-        const exportCanvas = document.createElement('canvas');
-        exportCanvas.width = canvas.width;
-        exportCanvas.height = canvas.height;
-        const ectx = exportCanvas.getContext('2d');
-        ectx.drawImage(bgCanvas, 0, 0);
-        ectx.drawImage(inkCanvas, 0, 0);
-
-        const link = document.createElement('a');
-        link.download = `honor-pencil-page-${currentPageIndex + 1}-${Date.now()}.png`;
-        link.href = exportCanvas.toDataURL('image/png');
-        link.click();
-        showToast(`Exported Page ${currentPageIndex + 1} PNG`);
+      btnSaveFile.addEventListener('click', () => {
+        const nb = getActiveNotebook();
+        if (nb) saveNotebookToDeviceFile(nb);
       });
 
-      btnExportAll.addEventListener('click', () => {
-        const palette = getPaperPalette();
-        const exportDpr = Math.min(dpr, 2);
-        const gap = 8;
-        const totalH = pages.length * viewHeight + (pages.length - 1) * gap;
-        const exportCanvas = document.createElement('canvas');
-        exportCanvas.width = Math.floor(viewWidth * exportDpr);
-        exportCanvas.height = Math.floor(totalH * exportDpr);
-        const ectx = exportCanvas.getContext('2d');
-        ectx.setTransform(exportDpr, 0, 0, exportDpr, 0, 0);
-        ectx.fillStyle = getCssVar('--border', '#94a3b8');
-        ectx.fillRect(0, 0, viewWidth, totalH);
+      btnExportPng.addEventListener('click', () => {
+        const nb = getActiveNotebook();
+        const pg = getActivePage();
+        if (!nb || !pg) return;
+        const headerH = 64;
+        const exp = document.createElement('canvas');
+        exp.width = LOGICAL_W * 2;
+        exp.height = (LOGICAL_H + headerH) * 2;
+        const ectx = exp.getContext('2d');
+        ectx.scale(2, 2);
 
-        const pageInk = document.createElement('canvas');
-        pageInk.width = Math.floor(viewWidth * exportDpr);
-        pageInk.height = Math.floor(viewHeight * exportDpr);
-        const pictx = pageInk.getContext('2d');
+        const isBlack = nb.paperMode === 'black';
+        ectx.fillStyle = isBlack ? '#000000' : '#ffffff';
+        ectx.fillRect(0, 0, LOGICAL_W, LOGICAL_H + headerH);
 
-        pages.forEach((pg, idx) => {
-          const yOff = idx * (viewHeight + gap);
-          ectx.save();
-          ectx.translate(0, yOff);
-          drawPaperOnto(ectx, viewWidth, viewHeight, palette);
-          ectx.restore();
+        ectx.fillStyle = isBlack ? '#ffffff' : '#000000';
+        ectx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ectx.fillText(pg.headline || nb.title, 22, 40);
+        ectx.strokeStyle = isBlack ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)';
+        ectx.beginPath();
+        ectx.moveTo(0, headerH);
+        ectx.lineTo(LOGICAL_W, headerH);
+        ectx.stroke();
 
-          pictx.setTransform(exportDpr, 0, 0, exportDpr, 0, 0);
-          pictx.clearRect(0, 0, viewWidth, viewHeight);
-          for (const s of pg.strokes) {
-            renderFullStroke(pictx, s, palette);
-          }
-          ectx.drawImage(pageInk, 0, yOff, viewWidth, viewHeight);
+        ectx.drawImage(bgCanvas, 0, headerH, LOGICAL_W, LOGICAL_H);
+        ectx.drawImage(inkCanvas, 0, headerH, LOGICAL_W, LOGICAL_H);
+
+        ectx.font = '500 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        pg.textBlocks.forEach((tb) => {
+          ectx.fillStyle = resolveInkColor(tb.color || 'adaptive', nb.paperMode);
+          const lines = (tb.text || '').split('\n');
+          lines.forEach((ln, i) => ectx.fillText(ln, tb.x + 6, headerH + tb.y + 20 + i * 22));
         });
 
-        const link = document.createElement('a');
-        link.download = `honor-pencil-notebook-${pages.length}pages-${Date.now()}.png`;
-        link.href = exportCanvas.toDataURL('image/png');
-        link.click();
-        showToast(`Exported all ${pages.length} pages`);
+        const a = document.createElement('a');
+        a.download = `${safeFileName(pg.headline || nb.title)}-page${activePageIndex + 1}.png`;
+        a.href = exp.toDataURL('image/png');
+        a.click();
+        showToast('Exported PNG');
       });
 
+      // Keyboard shortcuts (when not typing inside an input/editable)
       window.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        if (editorView.classList.contains('hidden')) return;
+        const tag = (document.activeElement && document.activeElement.tagName) || '';
+        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable);
+
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !isTyping) {
           e.preventDefault();
-          if (e.shiftKey) redo(); else undo();
-        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          if (e.shiftKey) doRedo(); else doUndo();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !isTyping) {
           e.preventDefault();
-          redo();
-        } else if (e.key === 'PageUp' || (e.altKey && e.key === 'ArrowLeft')) {
-          e.preventDefault();
-          goToPage(currentPageIndex - 1);
-        } else if (e.key === 'PageDown' || (e.altKey && e.key === 'ArrowRight')) {
-          e.preventDefault();
-          goToPage(currentPageIndex + 1);
-        } else if (e.altKey && e.key.toLowerCase() === 'n') {
-          e.preventDefault();
-          addNewPage(true);
-        } else if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+          doRedo();
+        } else if (!isTyping && !e.ctrlKey && !e.metaKey && !e.altKey) {
           const k = e.key.toLowerCase();
-          if (k === 'p') { state.tool = 'pen'; syncToolAndColorUI(); }
-          else if (k === 'h') { state.tool = 'highlighter'; syncToolAndColorUI(); }
-          else if (k === 'e') { state.tool = 'eraser'; syncToolAndColorUI(); }
+          if (k === 'p') { settings.tool = 'pen'; saveSettings(); syncEditorControls(); }
+          else if (k === 'h') { settings.tool = 'highlighter'; saveSettings(); syncEditorControls(); }
+          else if (k === 'e') { settings.tool = 'eraser'; saveSettings(); syncEditorControls(); }
+          else if (k === 't') { settings.tool = 'text'; saveSettings(); syncEditorControls(); }
+          else if (e.key === 'PageUp') {
+            const nb = getActiveNotebook();
+            if (nb && activePageIndex > 0) { activePageIndex--; loadActivePageIntoUI(); }
+          } else if (e.key === 'PageDown') {
+            const nb = getActiveNotebook();
+            if (nb && activePageIndex < nb.pages.length - 1) { activePageIndex++; loadActivePageIntoUI(); }
+          }
         }
       });
 
-      window.addEventListener('resize', resizeCanvas);
-      if (window.matchMedia) {
-        const mq = window.matchMedia('(prefers-color-scheme: dark)');
-        const onSchemeChange = () => {
-          syncToolAndColorUI();
-          rebuildPaperCache();
-          redrawAll();
-        };
-        if (mq.addEventListener) mq.addEventListener('change', onSchemeChange);
+      window.addEventListener('resize', () => {
+        if (!editorView.classList.contains('hidden')) resizePageCanvas();
+      });
+
+      // ============================================================
+      // 9. Boot with Starter Sample Notebooks if Empty
+      // ============================================================
+      async function boot() {
+        const loaded = await loadLibrary();
+        if (loaded && loaded.notebooks.length > 0) {
+          library = loaded;
+        } else {
+          const circuitNb = createNotebook({
+            title: 'Circuit',
+            firstHeadline: "Ohm's Law & Series Circuit",
+            coverId: 'cobalt',
+            paperMode: 'white',
+            guide: 'dots',
+          });
+          circuitNb.pages[0].textBlocks.push({
+            id: 'tb_demo_1',
+            x: 42,
+            y: 36,
+            text: 'V = I × R  (Adaptive text: flips black ↔ white when paper mode changes)',
+            color: 'adaptive',
+          });
+          circuitNb.pages[0].textBlocks.push({
+            id: 'tb_demo_2',
+            x: 42,
+            y: 92,
+            text: 'Green Signal Trace rgb(0, 255, 0) — stays exact green in both modes!',
+            color: '#00ff00',
+          });
+          circuitNb.pages[0].strokes.push({
+            tool: 'pen',
+            color: 'adaptive',
+            baseSize: 4,
+            points: [
+              { x: 120, y: 260, p: 0.6 }, { x: 360, y: 260, p: 0.65 },
+              { x: 360, y: 420, p: 0.65 }, { x: 120, y: 420, p: 0.6 },
+              { x: 120, y: 260, p: 0.6 },
+            ],
+          });
+          const greenWave = [];
+          for (let i = 0; i <= 36; i++) {
+            greenWave.push({ x: 430 + i * 8, y: 340 + Math.sin(i * 0.45) * 48, p: 0.72 });
+          }
+          circuitNb.pages[0].strokes.push({
+            tool: 'pen',
+            color: '#00ff00',
+            baseSize: 4.5,
+            points: greenWave,
+          });
+          circuitNb.pages.push(createPage('Kirchhoff Voltage Loop'));
+
+          const physicsNb = createNotebook({
+            title: 'Physics Lab',
+            firstHeadline: 'RC Time Constant Measurements',
+            coverId: 'emerald',
+            paperMode: 'black',
+            guide: 'ruled',
+          });
+          library.notebooks = [circuitNb, physicsNb];
+          scheduleSaveLibrary();
+        }
+        renderLibrary();
       }
 
-      // Initialize
-      syncThresholdUI();
-      syncToolAndColorUI();
-      resizeCanvas();
+      boot();
     })();
   </script>
 </body>
