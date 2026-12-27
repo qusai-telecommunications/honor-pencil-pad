@@ -743,10 +743,11 @@
       min-width: 0;
       min-height: 0;
       overflow: auto;
+      -webkit-overflow-scrolling: touch;
       display: flex;
       align-items: flex-start;
       justify-content: center;
-      padding: 14px 16px 48px;
+      padding: 14px 16px 140px;
       background: var(--ui-bg);
       position: relative;
     }
@@ -2687,7 +2688,93 @@
         }
       }
 
+      // Smooth, palm-safe 1-finger scrolling when Pen-Only mode is ON
+      const stageWrap = document.querySelector('.stage-wrap');
+      let lastPenActivityAt = 0;
+      let scrollPointerId = null;
+      let scrollLastX = 0;
+      let scrollLastY = 0;
+      let scrollVelX = 0;
+      let scrollVelY = 0;
+      let scrollLastTime = 0;
+      let inertiaRaf = null;
+
+      function stopScrollInertia() {
+        if (inertiaRaf !== null) {
+          cancelAnimationFrame(inertiaRaf);
+          inertiaRaf = null;
+        }
+      }
+
+      function startScrollInertia() {
+        stopScrollInertia();
+        const step = () => {
+          if (Math.abs(scrollVelX) < 0.4 && Math.abs(scrollVelY) < 0.4) {
+            inertiaRaf = null;
+            return;
+          }
+          stageWrap.scrollLeft -= scrollVelX;
+          stageWrap.scrollTop -= scrollVelY;
+          scrollVelX *= 0.92;
+          scrollVelY *= 0.92;
+          inertiaRaf = requestAnimationFrame(step);
+        };
+        if (Math.abs(scrollVelX) > 1.5 || Math.abs(scrollVelY) > 1.5) {
+          inertiaRaf = requestAnimationFrame(step);
+        }
+      }
+
+      function handleFingerScrollDown(e) {
+        if (!settings.penOnly || e.pointerType !== 'touch') return false;
+        // Ignore touch if the pen is actively hovering or drawing (palm rejection)
+        if (isDrawing || (performance.now() - lastPenActivityAt) < 250) return true;
+        stopScrollInertia();
+        scrollPointerId = e.pointerId;
+        scrollLastX = e.clientX;
+        scrollLastY = e.clientY;
+        scrollVelX = 0;
+        scrollVelY = 0;
+        scrollLastTime = performance.now();
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+        return true;
+      }
+
+      function handleFingerScrollMove(e) {
+        if (scrollPointerId === null || e.pointerId !== scrollPointerId) return false;
+        if (isDrawing || (performance.now() - lastPenActivityAt) < 250) {
+          scrollPointerId = null;
+          return true;
+        }
+        const now = performance.now();
+        const dx = e.clientX - scrollLastX;
+        const dy = e.clientY - scrollLastY;
+        const dt = Math.max(8, now - scrollLastTime);
+        stageWrap.scrollLeft -= dx;
+        stageWrap.scrollTop -= dy;
+        // Smooth velocity estimate for natural flick momentum
+        const scale = 16 / dt;
+        scrollVelX = scrollVelX * 0.45 + (dx * scale) * 0.55;
+        scrollVelY = scrollVelY * 0.45 + (dy * scale) * 0.55;
+        scrollLastX = e.clientX;
+        scrollLastY = e.clientY;
+        scrollLastTime = now;
+        return true;
+      }
+
+      function handleFingerScrollEnd(e) {
+        if (scrollPointerId === null || e.pointerId !== scrollPointerId) return false;
+        try { canvas.releasePointerCapture(scrollPointerId); } catch (_) {}
+        scrollPointerId = null;
+        if (performance.now() - scrollLastTime < 90) startScrollInertia();
+        return true;
+      }
+
       function processPointer(e, isDown) {
+        if (e.pointerType === 'pen') {
+          lastPenActivityAt = performance.now();
+          stopScrollInertia();
+          scrollPointerId = null;
+        }
         if (settings.tool === 'text') return;
         if (settings.penOnly && e.pointerType !== 'pen') {
           updateTelemetry(0, e.pointerType, 'idle');
@@ -2750,13 +2837,21 @@
       }
 
       canvas.addEventListener('pointerdown', (e) => {
+        if (handleFingerScrollDown(e)) {
+          e.preventDefault();
+          return;
+        }
         if (settings.tool === 'text') return;
         e.preventDefault();
         processPointer(e, true);
       });
-      canvas.addEventListener('pointermove', (e) => processPointer(e, false));
+      canvas.addEventListener('pointermove', (e) => {
+        if (handleFingerScrollMove(e)) return;
+        processPointer(e, false);
+      });
       ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach((evt) => {
         canvas.addEventListener(evt, (e) => {
+          if (handleFingerScrollEnd(e)) return;
           if (activePointerId === null || e.pointerId === activePointerId || evt === 'pointercancel') {
             finishPointer(e.pointerId);
           }
