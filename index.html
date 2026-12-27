@@ -557,6 +557,58 @@
       box-shadow: 0 0 0 2px var(--ui-surface);
     }
 
+    /* Circle Eraser Size Presets & Style Toggle */
+    .eraser-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .eraser-circles {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--ui-bg);
+      border: 1px solid var(--ui-border);
+      border-radius: 9px;
+      padding: 2px 5px;
+    }
+    .eraser-circle-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s, box-shadow 0.12s;
+    }
+    .eraser-circle-btn:hover { background: var(--ui-surface-2); }
+    .eraser-circle-btn.is-active {
+      background: var(--ui-primary);
+    }
+    .eraser-circle-btn .dot {
+      border-radius: 50%;
+      background: var(--ui-fg);
+      border: 1.5px solid var(--ui-muted);
+      display: block;
+    }
+    .eraser-circle-btn.is-active .dot {
+      background: #ffffff;
+      border-color: #ffffff;
+    }
+
+    .eraser-style-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ui-muted);
+    }
+    .eraser-style-btn:hover { color: var(--ui-fg); }
+    .eraser-style-btn.is-active {
+      background: var(--ui-primary);
+      color: var(--ui-primary-fg);
+    }
+
     .paper-toggle-btn {
       display: inline-flex;
       align-items: center;
@@ -694,18 +746,18 @@
       display: flex;
       align-items: flex-start;
       justify-content: center;
-      padding: 18px 18px 64px;
+      padding: 14px 16px 48px;
       background: var(--ui-bg);
       position: relative;
     }
 
-    /* THE BORDERED DRAW & TYPE AREA — White/Black paper applies ONLY here */
+    /* THE BORDERED DRAW & TYPE AREA — adapts between Portrait and Landscape */
     .page-sheet {
       position: relative;
       width: 100%;
       max-width: 820px;
       aspect-ratio: 820 / 1060;
-      min-height: 540px;
+      min-height: 500px;
       border-radius: 10px;
       border: 2.5px solid var(--page-border);
       box-shadow: var(--ui-shadow);
@@ -714,6 +766,20 @@
       flex-direction: column;
       flex-shrink: 0;
       transition: background-color 0.15s, color 0.15s;
+    }
+
+    /* Wide rectangular Landscape sheet that fills tablet screens */
+    .page-sheet[data-orientation="landscape"] {
+      max-width: 1180px;
+      aspect-ratio: 1180 / 740;
+      min-height: 440px;
+    }
+
+    /* Standard Portrait sheet for smaller/narrow screens */
+    .page-sheet[data-orientation="portrait"] {
+      max-width: 820px;
+      aspect-ratio: 820 / 1060;
+      min-height: 520px;
     }
 
     .page-sheet[data-paper="white"] {
@@ -1175,35 +1241,62 @@
           <button class="tool-btn" data-tool="text" type="button" title="Tap inside bordered page to add a Text Block (T)">Text</button>
         </div>
 
-        <div class="ed-divider"></div>
+        <div id="ink-swatch-wrap" style="display:inline-flex;align-items:center;gap:5px;">
+          <div class="ed-divider"></div>
 
-        <div class="swatch-row" role="group" aria-label="Ink Colors">
-          <button class="swatch-btn is-active" data-color="adaptive" type="button"
-            title="Adaptive Black/White (swaps #000 ↔ #fff between White & Black paper)"
-            style="background: linear-gradient(135deg, #000000 50%, #ffffff 50%);"></button>
-          <button class="swatch-btn" data-color="#00ff00" type="button"
-            title="Pure Green rgb(0,255,0) — stays exact green in both modes"
-            style="background: #00ff00;"></button>
-          <button class="swatch-btn" data-color="#2563eb" type="button"
-            title="Blue — stays blue in both modes"
-            style="background: #2563eb;"></button>
-          <button class="swatch-btn" data-color="#ef4444" type="button"
-            title="Red — stays red in both modes"
-            style="background: #ef4444;"></button>
-          <button class="swatch-btn" data-color="#f59e0b" type="button"
-            title="Amber — stays amber in both modes"
-            style="background: #f59e0b;"></button>
-          <button class="swatch-btn" data-color="#06b6d4" type="button"
-            title="Cyan — stays cyan in both modes"
-            style="background: #06b6d4;"></button>
+          <div class="swatch-row" role="group" aria-label="Ink Colors">
+            <button class="swatch-btn is-active" data-color="adaptive" type="button"
+              title="Adaptive Black/White (swaps #000 ↔ #fff between White & Black paper)"
+              style="background: linear-gradient(135deg, #000000 50%, #ffffff 50%);"></button>
+            <button class="swatch-btn" data-color="#00ff00" type="button"
+              title="Pure Green rgb(0,255,0) — stays exact green in both modes"
+              style="background: #00ff00;"></button>
+            <button class="swatch-btn" data-color="#2563eb" type="button"
+              title="Blue — stays blue in both modes"
+              style="background: #2563eb;"></button>
+            <button class="swatch-btn" data-color="#ef4444" type="button"
+              title="Red — stays red in both modes"
+              style="background: #ef4444;"></button>
+            <button class="swatch-btn" data-color="#f59e0b" type="button"
+              title="Amber — stays amber in both modes"
+              style="background: #f59e0b;"></button>
+            <button class="swatch-btn" data-color="#06b6d4" type="button"
+              title="Cyan — stays cyan in both modes"
+              style="background: #06b6d4;"></button>
+          </div>
         </div>
 
-        <div class="ed-divider"></div>
+        <div id="size-divider" class="ed-divider"></div>
 
-        <label style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ui-muted);">
-          Size
+        <!-- Pen / Highlighter Size Slider -->
+        <label id="pen-size-wrap" style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--ui-muted);">
+          <span id="pen-size-label">Pen</span>
           <input id="ed-size" type="range" min="1.5" max="20" step="0.5" value="4" style="width:60px;" />
+          <span id="ed-size-val" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ui-fg);min-width:24px;">4.0</span>
         </label>
+
+        <!-- Eraser Circle Sizes & Styles (shown only when Eraser is active) -->
+        <div id="eraser-controls" class="eraser-controls hidden" role="group" aria-label="Eraser circle sizes and style">
+          <div class="eraser-circles" title="Eraser circle size">
+            <button class="eraser-circle-btn" data-esize="12" type="button" title="Small circle eraser">
+              <span class="dot" style="width:6px;height:6px;"></span>
+            </button>
+            <button class="eraser-circle-btn is-active" data-esize="26" type="button" title="Medium circle eraser">
+              <span class="dot" style="width:10px;height:10px;"></span>
+            </button>
+            <button class="eraser-circle-btn" data-esize="44" type="button" title="Large circle eraser">
+              <span class="dot" style="width:14px;height:14px;"></span>
+            </button>
+            <button class="eraser-circle-btn" data-esize="68" type="button" title="Extra large circle eraser">
+              <span class="dot" style="width:18px;height:18px;"></span>
+            </button>
+          </div>
+
+          <div class="seg-control" role="group" aria-label="Eraser style">
+            <button class="eraser-style-btn is-active" data-estyle="area" type="button" title="Circle Area Eraser">Circle</button>
+            <button class="eraser-style-btn" data-estyle="stroke" type="button" title="Whole Stroke Eraser — tap a line to remove it">Stroke</button>
+          </div>
+        </div>
 
         <div class="ed-divider"></div>
 
@@ -1355,6 +1448,14 @@
             <!-- Page Options -->
             <div class="drawer-section">
               <div class="field-row">
+                <div class="field-label"><label for="sel-layout">Paper Size / Orientation</label></div>
+                <select id="sel-layout" class="input">
+                  <option value="auto" selected>Auto (Tablet Landscape / Small Portrait)</option>
+                  <option value="landscape">Landscape (Wide Tablet)</option>
+                  <option value="portrait">Portrait (Normal Paper)</option>
+                </select>
+              </div>
+              <div class="field-row">
                 <div class="field-label"><label for="sel-guide">Page Guide Pattern</label></div>
                 <select id="sel-guide" class="input">
                   <option value="dots" selected>Dot Grid</option>
@@ -1428,11 +1529,11 @@
       // ============================================================
       // 1. Constants, Cover Presets & IndexedDB Storage
       // ============================================================
-      const LOGICAL_W = 820;
-      const LOGICAL_H = 1000;
+      let logicalW = 1180;
+      let logicalH = 680;
       const DB_NAME = 'HonorNotesDB_v1';
       const DB_STORE = 'state';
-      const SETTINGS_KEY = 'honor_notes_settings_v1';
+      const SETTINGS_KEY = 'honor_notes_settings_v2';
 
       const COVERS = [
         { id: 'cobalt', name: 'Cobalt', bg: 'linear-gradient(145deg, #1d4ed8, #1e3a8a)' },
@@ -1450,7 +1551,11 @@
         penOnly: true,
         tool: 'pen',
         color: 'adaptive',   // 'adaptive' (#000 on white paper <-> #fff on black paper) or fixed hex
-        baseSize: 4,
+        penSize: 4,          // Independent Pen size
+        highlighterSize: 7,  // Independent Highlighter size
+        eraserSize: 26,      // Independent Circle Eraser diameter (12 | 26 | 44 | 68)
+        eraserStyle: 'area', // 'area' (circle eraser) | 'stroke' (whole-stroke eraser)
+        paperLayout: 'auto', // 'auto' (wide=landscape, small=portrait) | 'landscape' | 'portrait'
       };
 
       try {
@@ -1638,10 +1743,19 @@
 
       const toolBtns = document.querySelectorAll('.tool-btn');
       const swatchBtns = document.querySelectorAll('.swatch-btn');
+      const inkSwatchWrap = document.getElementById('ink-swatch-wrap');
+      const sizeDivider = document.getElementById('size-divider');
+      const penSizeWrap = document.getElementById('pen-size-wrap');
+      const penSizeLabel = document.getElementById('pen-size-label');
       const edSize = document.getElementById('ed-size');
+      const edSizeVal = document.getElementById('ed-size-val');
+      const eraserControls = document.getElementById('eraser-controls');
+      const eraserCircleBtns = document.querySelectorAll('.eraser-circle-btn');
+      const eraserStyleBtns = document.querySelectorAll('.eraser-style-btn');
       const btnTogglePaper = document.getElementById('btn-toggle-paper');
       const paperToggleDot = document.getElementById('paper-toggle-dot');
       const paperToggleLabel = document.getElementById('paper-toggle-label');
+      const selLayout = document.getElementById('sel-layout');
 
       const btnPressureDrawer = document.getElementById('btn-pressure-drawer');
       const btnClosePressure = document.getElementById('btn-close-pressure');
@@ -1952,6 +2066,27 @@
       // ============================================================
       // 5. Editor View & Bordered Page Rendering (Expert Color Rule)
       // ============================================================
+      function getEffectiveOrientation() {
+        if (settings.paperLayout === 'landscape') return 'landscape';
+        if (settings.paperLayout === 'portrait') return 'portrait';
+        // Auto: fill wide tablet screens in Landscape, return to Portrait when small/narrow
+        return (window.innerWidth > window.innerHeight && window.innerWidth >= 780)
+          ? 'landscape'
+          : 'portrait';
+      }
+
+      function applyPaperLayout() {
+        const orient = getEffectiveOrientation();
+        if (orient === 'landscape') {
+          logicalW = 1180;
+          logicalH = 680;
+        } else {
+          logicalW = 820;
+          logicalH = 1000;
+        }
+        pageSheet.setAttribute('data-orientation', orient);
+      }
+
       function openNotebook(nbId) {
         activeNotebookId = nbId;
         activePageIndex = 0;
@@ -1963,6 +2098,7 @@
         edNbName.value = nb.title;
         selGuide.value = nb.guide || 'dots';
         saveStatus.textContent = 'Saved ✓';
+        applyPaperLayout();
         syncPaperModeUI();
         syncEditorControls();
         resizePageCanvas();
@@ -1983,7 +2119,7 @@
         } else {
           topicsSidebar.classList.toggle('hidden');
         }
-        setTimeout(resizePageCanvas, 30);
+        setTimeout(() => { applyPaperLayout(); resizePageCanvas(); }, 30);
       });
 
       edNbName.addEventListener('input', () => {
@@ -2037,10 +2173,11 @@
         inkCanvas.height = pxH;
         rebuildPaperBg();
         redrawPage();
+        renderTextBlocks();
       }
 
       function getCanvasScale() {
-        return { sx: canvas.width / LOGICAL_W, sy: canvas.height / LOGICAL_H };
+        return { sx: canvas.width / logicalW, sy: canvas.height / logicalH };
       }
 
       function rebuildPaperBg() {
@@ -2050,13 +2187,13 @@
         const { sx, sy } = getCanvasScale();
         bgCtx.setTransform(sx, 0, 0, sy, 0, 0);
         bgCtx.fillStyle = isBlack ? '#000000' : '#ffffff';
-        bgCtx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+        bgCtx.fillRect(0, 0, logicalW, logicalH);
 
         const guideColor = isBlack ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.12)';
         if (nb.guide === 'dots') {
           bgCtx.fillStyle = guideColor;
-          for (let y = 28; y < LOGICAL_H; y += 28) {
-            for (let x = 28; x < LOGICAL_W; x += 28) {
+          for (let y = 28; y < logicalH; y += 28) {
+            for (let x = 28; x < logicalW; x += 28) {
               bgCtx.beginPath();
               bgCtx.arc(x, y, 1.15, 0, Math.PI * 2);
               bgCtx.fill();
@@ -2066,17 +2203,17 @@
           bgCtx.strokeStyle = guideColor;
           bgCtx.lineWidth = 1;
           bgCtx.beginPath();
-          for (let y = 36; y < LOGICAL_H; y += 36) {
+          for (let y = 36; y < logicalH; y += 36) {
             bgCtx.moveTo(0, y);
-            bgCtx.lineTo(LOGICAL_W, y);
+            bgCtx.lineTo(logicalW, y);
           }
           bgCtx.stroke();
         }
       }
 
       function computeWidth(stroke, normP) {
-        if (stroke.tool === 'highlighter') return stroke.baseSize * 3.5;
-        if (stroke.tool === 'eraser') return Math.max(10, stroke.baseSize * 2.6);
+        if (stroke.tool === 'highlighter') return stroke.baseSize * 3.2;
+        if (stroke.tool === 'eraser') return stroke.eraserSize || Math.max(12, stroke.baseSize * 2.6);
         const ratio = 0.25 + 0.75 * Math.pow(normP, 0.85);
         return Math.max(0.8, stroke.baseSize * 1.9 * ratio);
       }
@@ -2201,8 +2338,8 @@
         pg.textBlocks.forEach((tb) => {
           const el = document.createElement('div');
           el.className = 'text-block';
-          el.style.left = `${(tb.x / LOGICAL_W) * 100}%`;
-          el.style.top = `${(tb.y / LOGICAL_H) * 100}%`;
+          el.style.left = `${(tb.x / logicalW) * 100}%`;
+          el.style.top = `${(tb.y / logicalH) * 100}%`;
 
           const handle = document.createElement('div');
           handle.className = 'text-block-handle';
@@ -2235,12 +2372,12 @@
             const origX = tb.x, origY = tb.y;
 
             const onMove = (ev) => {
-              const dx = ((ev.clientX - startX) / rect.width) * LOGICAL_W;
-              const dy = ((ev.clientY - startY) / rect.height) * LOGICAL_H;
-              tb.x = Math.max(12, Math.min(LOGICAL_W - 140, origX + dx));
-              tb.y = Math.max(10, Math.min(LOGICAL_H - 40, origY + dy));
-              el.style.left = `${(tb.x / LOGICAL_W) * 100}%`;
-              el.style.top = `${(tb.y / LOGICAL_H) * 100}%`;
+              const dx = ((ev.clientX - startX) / rect.width) * logicalW;
+              const dy = ((ev.clientY - startY) / rect.height) * logicalH;
+              tb.x = Math.max(12, Math.min(logicalW - 140, origX + dx));
+              tb.y = Math.max(10, Math.min(logicalH - 40, origY + dy));
+              el.style.left = `${(tb.x / logicalW) * 100}%`;
+              el.style.top = `${(tb.y / logicalH) * 100}%`;
             };
             const onUp = () => {
               window.removeEventListener('pointermove', onMove);
@@ -2269,8 +2406,8 @@
         const pg = getActivePage();
         if (!pg) return;
         const rect = canvas.getBoundingClientRect();
-        const lx = Math.max(16, Math.min(LOGICAL_W - 180, ((e.clientX - rect.left) / rect.width) * LOGICAL_W));
-        const ly = Math.max(16, Math.min(LOGICAL_H - 50, ((e.clientY - rect.top) / rect.height) * LOGICAL_H));
+        const lx = Math.max(16, Math.min(logicalW - 180, ((e.clientX - rect.left) / rect.width) * logicalW));
+        const ly = Math.max(16, Math.min(logicalH - 50, ((e.clientY - rect.top) / rect.height) * logicalH));
         const tb = {
           id: `tb_${Date.now()}`,
           x: lx,
@@ -2369,23 +2506,61 @@
       function clientToLogical(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
         return {
-          x: ((clientX - rect.left) / rect.width) * LOGICAL_W,
-          y: ((clientY - rect.top) / rect.height) * LOGICAL_H,
+          x: ((clientX - rect.left) / rect.width) * logicalW,
+          y: ((clientY - rect.top) / rect.height) * logicalH,
         };
+      }
+
+      function eraseStrokesAt(x, y) {
+        const pg = getActivePage();
+        if (!pg || !pg.strokes.length) return;
+        const hitRadius = Math.max(10, settings.eraserSize * 0.65);
+        const r2 = hitRadius * hitRadius;
+        let removedAny = false;
+        const kept = [];
+        for (const s of pg.strokes) {
+          if (s.tool === 'eraser') { kept.push(s); continue; }
+          let hit = false;
+          for (const pt of s.points) {
+            const dx = pt.x - x, dy = pt.y - y;
+            if (dx * dx + dy * dy <= r2) { hit = true; break; }
+          }
+          if (hit) {
+            pg.redoStack = pg.redoStack || [];
+            pg.redoStack.push(s);
+            removedAny = true;
+          } else {
+            kept.push(s);
+          }
+        }
+        if (removedAny) {
+          pg.strokes = kept;
+          redrawPage();
+          renderTopicsSidebar();
+          scheduleSaveLibrary();
+        }
       }
 
       function startStroke(x, y, normP, nowMs) {
         const nb = getActiveNotebook();
         const pg = getActivePage();
         if (!nb || !pg) return;
+        if (settings.tool === 'eraser' && settings.eraserStyle === 'stroke') {
+          eraseStrokesAt(x, y);
+          return;
+        }
         pg.redoStack = [];
         pg.clearedBackup = null;
         lastPointTime = nowMs || performance.now();
         const entryP = normP * 0.65;
+        const toolSize = settings.tool === 'highlighter'
+          ? settings.highlighterSize
+          : settings.penSize;
         currentStroke = {
           tool: settings.tool,
           color: settings.color,
-          baseSize: settings.baseSize,
+          baseSize: toolSize,
+          eraserSize: settings.tool === 'eraser' ? settings.eraserSize : undefined,
           points: [{ x, y, p: entryP }],
           lastMid: { x, y },
           lastW: null,
@@ -2401,6 +2576,10 @@
       }
 
       function addPoint(rawX, rawY, normP, nowMs) {
+        if (settings.tool === 'eraser' && settings.eraserStyle === 'stroke') {
+          eraseStrokesAt(rawX, rawY);
+          return;
+        }
         if (!currentStroke) return;
         const nb = getActiveNotebook();
         const pts = currentStroke.points;
@@ -2675,10 +2854,31 @@
       function syncEditorControls() {
         toolBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.tool === settings.tool));
         swatchBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.color === settings.color));
-        pageCanvasArea.classList.toggle('draw-mode-active', settings.tool !== 'text');
-        canvas.style.cursor = settings.tool === 'text' ? 'text' : 'crosshair';
+        eraserCircleBtns.forEach((b) => b.classList.toggle('is-active', Number(b.dataset.esize) === Number(settings.eraserSize)));
+        eraserStyleBtns.forEach((b) => b.classList.toggle('is-active', b.dataset.estyle === settings.eraserStyle));
 
-        edSize.value = String(settings.baseSize);
+        const isEraser = settings.tool === 'eraser';
+        const isText = settings.tool === 'text';
+
+        inkSwatchWrap.classList.toggle('hidden', isEraser);
+        sizeDivider.classList.toggle('hidden', isText);
+        penSizeWrap.classList.toggle('hidden', isEraser || isText);
+        eraserControls.classList.toggle('hidden', !isEraser);
+
+        if (settings.tool === 'highlighter') {
+          penSizeLabel.textContent = 'HL';
+          edSize.value = String(settings.highlighterSize);
+          edSizeVal.textContent = settings.highlighterSize.toFixed(1);
+        } else {
+          penSizeLabel.textContent = 'Pen';
+          edSize.value = String(settings.penSize);
+          edSizeVal.textContent = settings.penSize.toFixed(1);
+        }
+
+        pageCanvasArea.classList.toggle('draw-mode-active', !isText);
+        canvas.style.cursor = isText ? 'text' : 'crosshair';
+
+        selLayout.value = settings.paperLayout || 'auto';
         sliderThresh.value = settings.threshold.toFixed(2);
         valThresh.textContent = settings.threshold.toFixed(2);
         hudP.textContent = `0.00 / ${settings.threshold.toFixed(2)}`;
@@ -2714,7 +2914,41 @@
         });
       });
 
-      edSize.addEventListener('input', () => { settings.baseSize = parseFloat(edSize.value); saveSettings(); });
+      eraserCircleBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          settings.eraserSize = Number(b.dataset.esize);
+          saveSettings();
+          syncEditorControls();
+        });
+      });
+
+      eraserStyleBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          settings.eraserStyle = b.dataset.estyle;
+          saveSettings();
+          syncEditorControls();
+          showToast(settings.eraserStyle === 'stroke' ? 'Stroke Eraser — tap a line to remove it' : 'Circle Area Eraser');
+        });
+      });
+
+      edSize.addEventListener('input', () => {
+        const v = parseFloat(edSize.value);
+        if (settings.tool === 'highlighter') {
+          settings.highlighterSize = v;
+        } else {
+          settings.penSize = v;
+        }
+        edSizeVal.textContent = v.toFixed(1);
+        saveSettings();
+      });
+
+      selLayout.addEventListener('change', () => {
+        settings.paperLayout = selLayout.value;
+        saveSettings();
+        applyPaperLayout();
+        resizePageCanvas();
+      });
+
       sliderThresh.addEventListener('input', () => { settings.threshold = parseFloat(sliderThresh.value); saveSettings(); syncEditorControls(); });
       sliderHyst.addEventListener('input', () => { settings.hysteresis = parseFloat(sliderHyst.value); saveSettings(); syncEditorControls(); });
       sliderStab.addEventListener('input', () => { settings.stabilization = parseInt(sliderStab.value, 10); saveSettings(); syncEditorControls(); });
@@ -2800,14 +3034,14 @@
         if (!nb || !pg) return;
         const headerH = 64;
         const exp = document.createElement('canvas');
-        exp.width = LOGICAL_W * 2;
-        exp.height = (LOGICAL_H + headerH) * 2;
+        exp.width = logicalW * 2;
+        exp.height = (logicalH + headerH) * 2;
         const ectx = exp.getContext('2d');
         ectx.scale(2, 2);
 
         const isBlack = nb.paperMode === 'black';
         ectx.fillStyle = isBlack ? '#000000' : '#ffffff';
-        ectx.fillRect(0, 0, LOGICAL_W, LOGICAL_H + headerH);
+        ectx.fillRect(0, 0, logicalW, logicalH + headerH);
 
         ectx.fillStyle = isBlack ? '#ffffff' : '#000000';
         ectx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
@@ -2815,11 +3049,11 @@
         ectx.strokeStyle = isBlack ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)';
         ectx.beginPath();
         ectx.moveTo(0, headerH);
-        ectx.lineTo(LOGICAL_W, headerH);
+        ectx.lineTo(logicalW, headerH);
         ectx.stroke();
 
-        ectx.drawImage(bgCanvas, 0, headerH, LOGICAL_W, LOGICAL_H);
-        ectx.drawImage(inkCanvas, 0, headerH, LOGICAL_W, LOGICAL_H);
+        ectx.drawImage(bgCanvas, 0, headerH, logicalW, logicalH);
+        ectx.drawImage(inkCanvas, 0, headerH, logicalW, logicalH);
 
         ectx.font = '500 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
         pg.textBlocks.forEach((tb) => {
@@ -2864,7 +3098,10 @@
       });
 
       window.addEventListener('resize', () => {
-        if (!editorView.classList.contains('hidden')) resizePageCanvas();
+        if (!editorView.classList.contains('hidden')) {
+          applyPaperLayout();
+          resizePageCanvas();
+        }
       });
 
       // ============================================================
