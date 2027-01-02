@@ -8,7 +8,9 @@
   <meta name="apple-mobile-web-app-title" content="Honor Notes" />
   <meta name="theme-color" content="#eef2f6" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Cpath d='M43 15a6 6 0 0 1 8.5 8.5L26 49l-11 3 3-11L43 15z' fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
   <title>Honor Notes — Pencil Pad</title>
   <meta name="description" content="Offline-ready, multi-page Honor Choice Pencil notes app with cover pages, searchable topic headlines, movable text blocks, pressure-gated hover rejection, and independent White/Black bordered paper." />
   <style>
@@ -1189,6 +1191,13 @@
             <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
           </svg>
           Backup All
+        </button>
+
+        <button id="btn-install-app" class="btn hidden" type="button" title="Install as a standalone app (no browser tabs)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Install App
         </button>
 
         <button id="btn-open-create" class="btn btn-primary" type="button">
@@ -3285,6 +3294,32 @@
       }
 
       boot();
+
+      // PWA Offline Service Worker & 1-tap Standalone Install button
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      let deferredInstallPrompt = null;
+      const btnInstallApp = document.getElementById('btn-install-app');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (btnInstallApp) btnInstallApp.classList.remove('hidden');
+      });
+      if (btnInstallApp) {
+        btnInstallApp.addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          try { await deferredInstallPrompt.userChoice; } catch (_) {}
+          deferredInstallPrompt = null;
+          btnInstallApp.classList.add('hidden');
+        });
+      }
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (btnInstallApp) btnInstallApp.classList.add('hidden');
+        showToast('Honor Notes installed as a standalone app!');
+      });
     })();
   </script>
 </body>
