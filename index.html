@@ -1193,7 +1193,7 @@
           Backup All
         </button>
 
-        <button id="btn-install-app" class="btn hidden" type="button" title="Install as a standalone app (no browser tabs)">
+        <button id="btn-install-app" class="btn" type="button" title="Install as a standalone app (no browser tabs)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
           </svg>
@@ -1341,6 +1341,11 @@
           Save
         </button>
         <button id="btn-export-png" class="btn btn-primary" type="button" style="padding:5px 9px;font-size:12px;" title="Export current page as PNG">PNG</button>
+        <button id="btn-fullscreen" class="btn-icon" type="button" title="Full Screen (hide browser tabs & address bar)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -1529,6 +1534,30 @@
       <div class="modal-foot">
         <button id="btn-cancel-create" class="btn" type="button">Cancel</button>
         <button id="btn-confirm-create" class="btn btn-primary" type="button">Create Notebook</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install App Guide Modal (shown if browser doesn't auto-prompt) -->
+  <div id="install-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="install-modal-title">Install Honor Notes (No Tabs)</h2>
+        <button id="btn-close-install" class="btn-ghost" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" style="font-size:13px;line-height:1.5;">
+        <p id="install-guide-note" style="margin:0;color:var(--ui-muted);"></p>
+        <ol style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;">
+          <li>Open in <strong>Chrome</strong> using the web link:<br/><code style="font-size:12px;word-break:break-all;color:var(--ui-primary);">https://qusai-telecommunications.github.io/honor-pencil-pad/</code></li>
+          <li>Tap Chrome's <strong>⋮ (three dots)</strong> menu at the top right.</li>
+          <li>Tap <strong>Add to Home screen</strong> → choose <strong>Install</strong> (not "Create shortcut").</li>
+          <li>Launch <strong>Honor Notes</strong> from your home screen — it opens full-screen with <strong>no browser tabs</strong>!</li>
+        </ol>
+        <p style="margin:0;font-size:12px;color:var(--ui-muted);">Tip: Inside any notebook, you can also tap the <strong>⛶ Full Screen</strong> icon in the top-right toolbar to hide browser tabs immediately.</p>
+      </div>
+      <div class="modal-foot">
+        <button id="btn-copy-app-url" class="btn" type="button">Copy Link</button>
+        <button id="btn-ok-install" class="btn btn-primary" type="button">Got it</button>
       </div>
     </div>
   </div>
@@ -3295,31 +3324,80 @@
 
       boot();
 
-      // PWA Offline Service Worker & 1-tap Standalone Install button
+      // PWA Offline Service Worker, Always-Available Install App Button & 1-Tap Fullscreen
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
+
+      const APP_LIVE_URL = 'https://qusai-telecommunications.github.io/honor-pencil-pad/';
       let deferredInstallPrompt = null;
       const btnInstallApp = document.getElementById('btn-install-app');
+      const installModal = document.getElementById('install-modal');
+      const installGuideNote = document.getElementById('install-guide-note');
+      const btnCloseInstall = document.getElementById('btn-close-install');
+      const btnOkInstall = document.getElementById('btn-ok-install');
+      const btnCopyAppUrl = document.getElementById('btn-copy-app-url');
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+
+      const isStandalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (isStandalone && btnInstallApp) {
+        btnInstallApp.classList.add('hidden');
+      }
+
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredInstallPrompt = e;
         if (btnInstallApp) btnInstallApp.classList.remove('hidden');
       });
+
       if (btnInstallApp) {
         btnInstallApp.addEventListener('click', async () => {
-          if (!deferredInstallPrompt) return;
-          deferredInstallPrompt.prompt();
-          try { await deferredInstallPrompt.userChoice; } catch (_) {}
-          deferredInstallPrompt = null;
-          btnInstallApp.classList.add('hidden');
+          if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            try { await deferredInstallPrompt.userChoice; } catch (_) {}
+            deferredInstallPrompt = null;
+            return;
+          }
+          if (installGuideNote) {
+            installGuideNote.textContent = location.protocol.startsWith('http')
+              ? 'Chrome did not show the automatic popup yet — install it in 2 taps using Chrome\'s menu:'
+              : 'You opened a local HTML file. Android Chrome can only install standalone apps (without tabs) from the web link:';
+          }
+          installModal?.classList.remove('hidden');
         });
       }
+
+      btnCloseInstall?.addEventListener('click', () => installModal?.classList.add('hidden'));
+      btnOkInstall?.addEventListener('click', () => installModal?.classList.add('hidden'));
+      btnCopyAppUrl?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(APP_LIVE_URL);
+          showToast('Copied link! Paste into Chrome to install.');
+        } catch (_) {
+          showToast(APP_LIVE_URL);
+        }
+      });
+
       window.addEventListener('appinstalled', () => {
         deferredInstallPrompt = null;
         if (btnInstallApp) btnInstallApp.classList.add('hidden');
+        installModal?.classList.add('hidden');
         showToast('Honor Notes installed as a standalone app!');
       });
+
+      if (btnFullscreen) {
+        btnFullscreen.addEventListener('click', async () => {
+          try {
+            if (!document.fullscreenElement) {
+              await document.documentElement.requestFullscreen();
+            } else {
+              await document.exitFullscreen();
+            }
+          } catch (_) {
+            showToast('Fullscreen is not supported in this browser view');
+          }
+        });
+      }
     })();
   </script>
 </body>
